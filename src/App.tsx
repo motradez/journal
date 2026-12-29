@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { StoreCtx } from './lib/data'
 import { Store } from './lib/store'
-import { remoteFor, supabase } from './lib/supabase'
+import { remoteFor, storedUser, supabase } from './lib/supabase'
 import { Sync, type SyncState } from './lib/sync'
 import { Login } from './Login'
 import { Settings } from './Settings'
@@ -31,11 +31,12 @@ export function App() {
     if (!supabase) return
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true)
-      if (session) {
-        const u = { id: session.user.id, email: session.user.email ?? null }
+      // Ohne Sitzung heißt nicht abgemeldet: Bei wackligem Netz scheitert nur das Erneuern.
+      const u = session ? { id: session.user.id, email: session.user.email ?? null } : event === 'SIGNED_OUT' ? null : storedUser()
+      if (u) {
         localStorage.setItem(USER_KEY, JSON.stringify(u))
         setUser((old) => (old?.id === u.id ? old : u))
-      } else if (event === 'SIGNED_OUT' || navigator.onLine) {
+      } else {
         localStorage.removeItem(USER_KEY)
         setUser(null)
       }

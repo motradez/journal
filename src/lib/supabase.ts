@@ -5,8 +5,21 @@ import type { Remote } from './sync'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
 
+// Derselbe Name, den supabase-js von sich aus wählt; ein anderer würde alle abmelden.
+const SESSION_KEY = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : ''
+
 /** null, solange keine Datenbank verbunden ist: die App läuft dann nur lokal. */
-export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null
+export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce', storageKey: SESSION_KEY } }) : null
+
+/** Konto der gespeicherten Anmeldung, auch wenn sie gerade nicht erneuert werden kann. */
+export const storedUser = (): { id: string; email: string | null } | null => {
+  try {
+    const u = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')?.user
+    return u?.id ? { id: u.id, email: u.email ?? null } : null
+  } catch {
+    return null
+  }
+}
 
 const PAGE = 1000
 
