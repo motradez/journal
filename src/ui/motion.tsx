@@ -70,7 +70,7 @@ export function AddIcon({ count }: { count: number }) {
   return <Morph to={ok ? 'check' : 'plus'} />
 }
 
-/** Nur mit Maus: Knöpfe ziehen leicht zum Zeiger, Abschnitte bekommen ein Licht unter ihm. */
+/** Nur mit Maus: Knöpfe ziehen leicht zum Zeiger. */
 export function usePointerPlay() {
   useEffect(() => {
     const fine = matchMedia('(hover: hover) and (pointer: fine)')
@@ -85,12 +85,6 @@ export function usePointerPlay() {
       if (e.pointerType !== 'mouse' || !fine.matches || calm.matches) return
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const card = (e.target as Element).closest?.<HTMLElement>('.card')
-        if (card) {
-          const b = card.getBoundingClientRect()
-          card.style.setProperty('--sx', `${e.clientX - b.left}px`)
-          card.style.setProperty('--sy', `${e.clientY - b.top}px`)
-        }
         const root: ParentNode = document.querySelector('dialog[open]') ?? document
         let best: HTMLElement | null = null, bx = 0, by = 0, near = 18
         for (const el of root.querySelectorAll<HTMLElement>('.btn.primary, .round')) {
