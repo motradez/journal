@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { StoreCtx } from './lib/data'
+import { today } from './lib/dates'
 import { Store } from './lib/store'
 import { remoteFor, storedUser, supabase } from './lib/supabase'
 import { Sync, type SyncState } from './lib/sync'
@@ -67,6 +68,7 @@ function Main({ user }: { user: User | null }) {
   const [state, setState] = useState<SyncState>('idle')
   const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
   const [settings, setSettings] = useState(false)
+  const [day, setDay] = useState(today)
   const sync = useRef<Sync | null>(null)
   const run = useCallback(async () => sync.current?.run(), [])
 
@@ -74,6 +76,14 @@ function Main({ user }: { user: User | null }) {
     addEventListener('storage', store.onStorage)
     return () => removeEventListener('storage', store.onStorage)
   }, [store])
+
+  // Bleibt die App über Nacht offen, zeigt sie beim Zurückkommen den neuen Tag.
+  useEffect(() => {
+    const back = () => document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && setDay(today())
+    document.addEventListener('visibilitychange', back)
+    addEventListener('focus', back)
+    return () => { document.removeEventListener('visibilitychange', back); removeEventListener('focus', back) }
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -116,7 +126,7 @@ function Main({ user }: { user: User | null }) {
         {(state === 'error' || !user) && <span className="dot" />}
       </button>
       {store.full && <p className="error banner" role="alert">Der Speicher dieses Browsers ist voll. Neue Einträge überleben kein Neuladen, bis sie synchronisiert sind.</p>}
-      <main className="page"><Slide k={at} className="view"><View /></Slide></main>
+      <main className="page"><Slide k={at} className="view"><View key={day} /></Slide></main>
       <UndoToast />
       <nav className="tabs" aria-label="Bereiche">
         <span className="tabs-thumb" style={{ transform: `translateX(${at * 100}%)` }} />

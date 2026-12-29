@@ -57,7 +57,7 @@ export function Stepper({ title, sub, onPrev, onNext, onReset, ring }: { title: 
  * Untere Karte (am Computer zentriert). Eine Feder steuert `p` von 0 (offen) bis 1 (zu).
  * Man kann sie jederzeit greifen, auch mitten in der Bewegung; sie läuft mit dem Schwung weiter.
  */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children, tall }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const p = useMotionValue(1)
   const run = useRef<{ stop: () => void } | null>(null)
@@ -68,7 +68,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
   const go = (to: 0 | 1, velocity = p.getVelocity(), then?: () => void) => {
     run.current?.stop()
-    run.current = animate(p, to, { type: 'spring', bounce: 0, duration: to ? 0.32 : 0.42, velocity, restDelta: 0.002, onComplete: then })
+    // Sobald die Karte außer Sicht ist, gilt sie als zu. Der Rest der Feder würde nur unsichtbar Tipper abfangen.
+    let ended = false
+    const end = () => {
+      if (ended) return
+      ended = true
+      then?.()
+    }
+    run.current = animate(p, to, { type: 'spring', bounce: 0, duration: to ? 0.32 : 0.42, velocity, restDelta: 0.002, onUpdate: (v) => { if (to && v >= 0.99) end() }, onComplete: end })
   }
   const paint = (v: number) => {
     const d = ref.current
@@ -91,6 +98,20 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       d.close()
     }
   }, [])
+  // Die Handy-Tastatur verdeckt sonst den unteren Teil mit „Speichern“.
+  useEffect(() => {
+    const vv = visualViewport, d = ref.current!
+    if (!vv) return
+    const lift = () => {
+      const open = vv.scale < 1.01 && innerHeight - vv.height > 80
+      d.style.setProperty('--kb', `${open ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0}px`)
+      if (open && d.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'nearest' })
+    }
+    lift()
+    vv.addEventListener('resize', lift)
+    vv.addEventListener('scroll', lift)
+    return () => { vv.removeEventListener('resize', lift); vv.removeEventListener('scroll', lift) }
+  }, [])
   // Nach dem Speichern nimmt die Seite die Karte weg: erst hinausgleiten, dann entfernen.
   useEffect(() => {
     if (!present) go(1, undefined, gone)
@@ -98,7 +119,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
   const close = () => go(1, undefined, onClose)
   const down = (e: PointerEvent) => {
-    if (!present || (e.target as Element).closest('button')) return
+    if (!present || drag.current || (e.target as Element).closest('button')) return
     e.currentTarget.setPointerCapture(e.pointerId)
     run.current?.stop()
     drag.current = { y: e.clientY, p: p.get() }
@@ -117,7 +138,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     else go(0)
   }
   return (
-    <dialog ref={ref} tabIndex={-1} className="sheet" inert={!present} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); close() }} onClose={() => { if (ref.current && !ref.current.open) onClose() }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <dialog ref={ref} tabIndex={-1} className={`sheet ${tall ? 'tall' : ''}`} inert={!present} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); close() }} onClose={() => { if (ref.current && !ref.current.open) onClose() }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="sheet-in">
         <header className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <span className="grip" />
@@ -176,11 +197,21 @@ export function Area({ value, onChange, ...rest }: { value: string; onChange: (s
   }
   useLayoutEffect(fit, [value])
   useEffect(() => {
-    addEventListener('resize', fit)
-    return () => removeEventListener('resize', fit)
+    let w = ref.current!.clientWidth
+    const ro = new ResizeObserver(([e]) => {
+      const now = (e.target as HTMLElement).clientWidth
+      if (now !== w) { w = now; fit() }
+    })
+    ro.observe(ref.current!)
+    return () => ro.disconnect()
   }, [])
   return <textarea ref={ref} rows={2} {...rest} value={value} onChange={(e) => onChange(e.target.value)} />
 }
+
+/** Eine Zeile, die bei langem Text umbricht statt ihn abzuschneiden. Eingabe schließt ab. */
+export const Line = ({ onChange, ...rest }: React.ComponentProps<typeof Area>) => (
+  <Area rows={1} enterKeyHint="done" {...rest} onChange={(t) => onChange(t.replace(/\n/g, ' '))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+)
 
 export const Tick = ({ on, onClick, label, big }: { on: boolean; onClick: () => void; label: string; big?: boolean }) => (
   <button type="button" className={`tick ${on ? 'on' : ''} ${big ? 'big' : ''}`} role="checkbox" aria-checked={on} aria-label={label} onClick={onClick}><Check /></button>

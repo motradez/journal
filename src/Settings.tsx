@@ -41,7 +41,7 @@ export function Settings({ email, sync, onSync, onClose }: { email: string | nul
         <p className="note">Noch keine Datenbank verbunden. Deine Einträge liegen nur in diesem Browser. Sobald Supabase eingerichtet ist und du dich anmeldest, werden sie übernommen.</p>
       )}
       <button className="btn" onClick={save}>Daten als Datei sichern</button>
-      {supabase && warn && <p className="error" role="alert">{open} Einträge sind noch nicht gesichert und gehen beim Abmelden verloren.</p>}
+      {supabase && warn && <p className="error" role="alert">{open === 1 ? 'Ein Eintrag ist' : `${open} Einträge sind`} noch nicht gesichert und {open === 1 ? 'geht' : 'gehen'} beim Abmelden verloren.</p>}
       {supabase && <button className="btn danger" onClick={() => void signOut()}>{warn ? 'Trotzdem abmelden' : 'Abmelden'}</button>}
     </Sheet>
   )

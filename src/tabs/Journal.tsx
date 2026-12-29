@@ -5,7 +5,7 @@ import { uid, useList, useRec, useStore } from '../lib/data'
 import { addDays, fmtDay, relDay, today, weekOf } from '../lib/dates'
 import type { DayGoal, Goal, Todo } from '../lib/types'
 import { Close, Face, Grip } from '../ui/icons'
-import { Area, Card, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
+import { Area, Card, Line, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
 import { AddIcon, Num, Slide, SPRING } from '../ui/motion'
 import { offerUndo } from '../ui/undo'
 import { Goals } from './Goals'
@@ -63,7 +63,7 @@ function TopGoals({ date, goals, setGoals }: { date: string; goals: DayGoal[]; s
         {goals.map((g, i) => (
           <li key={i} className={g.done ? 'done' : ''}>
             <Tick big on={g.done} label={`Ziel ${i + 1} geschafft`} onClick={() => (g.text.trim() || g.done) && patch(i, { done: !g.done })} />
-            <Area aria-label={`Ziel ${i + 1}`} rows={1} enterKeyHint="done" placeholder={['Das Wichtigste heute', 'Zweites Ziel', 'Drittes Ziel'][i]} value={g.text} onChange={(t) => patch(i, { text: t.replace(/\n/g, ' ') })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+            <Line aria-label={`Ziel ${i + 1}`} placeholder={['Das Wichtigste', 'Zweites Ziel', 'Drittes Ziel'][i]} value={g.text} onChange={(text) => patch(i, { text })} />
           </li>
         ))}
       </ol>
@@ -127,9 +127,9 @@ function TodoRow({ todo: t, onChange, onRemove, onStep, ref }: { todo: Todo; onC
   return (
     <Reorder.Item ref={ref} value={t.id} dragListener={false} dragControls={drag} className={t.done ? 'done' : ''} initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={SPRING} whileDrag={{ scale: 1.03, backgroundColor: 'var(--sheet)', borderRadius: 12, boxShadow: '0 8px 24px rgb(0 0 0 / .16)' }}>
       <Tick on={t.done} label={t.text} onClick={() => onChange({ done: !t.done })} />
-      <input aria-label="To-do" value={t.text} onChange={(e) => onChange({ text: e.target.value })} />
+      <Line aria-label="To-do" value={t.text} onChange={(text) => onChange({ text })} />
       <button className="ghost" aria-label={`${t.text} entfernen`} onClick={onRemove}><Close /></button>
-      {!t.done && <button className="ghost grab" aria-label={`${t.text} verschieben, Pfeiltasten hoch und runter`} onPointerDown={(e) => drag.start(e)} onKeyDown={(e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); onStep(by) } }}><Grip /></button>}
+      <button className="ghost grab" disabled={t.done} aria-label={`${t.text} verschieben, Pfeiltasten hoch und runter`} onPointerDown={(e) => drag.start(e)} onKeyDown={(e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); onStep(by) } }}><Grip /></button>
     </Reorder.Item>
   )
 }
@@ -160,7 +160,7 @@ function Review({ date }: { date: string }) {
       <Card title="Meine 3 Erfolge">
         <ol className="wins">
           {wins.map((w, i) => (
-            <li key={i}><input aria-label={`Erfolg ${i + 1}`} placeholder={i === 0 ? 'Was hast du erreicht?' : ''} value={w} onChange={(e) => setWins(wins.map((x, j) => (j === i ? e.target.value : x)))} /></li>
+            <li key={i}><Line aria-label={`Erfolg ${i + 1}`} placeholder={i === 0 ? 'Was hast du erreicht?' : ''} value={w} onChange={(t) => setWins(wins.map((x, j) => (j === i ? t : x)))} /></li>
           ))}
         </ol>
       </Card>

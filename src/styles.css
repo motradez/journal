@@ -60,15 +60,17 @@
   :root { --bounce: linear(0, .32 9%, .78 21%, 1 31%, 1.06 40%, 1.05 49%, 1 66%, .995 78%, 1) }
 }
 *, ::before, ::after { box-sizing: border-box }
-body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+html { scrollbar-gutter: stable }
+html:has(dialog[open]) { overflow: hidden }
+body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; hyphens: auto; -webkit-hyphens: auto }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; font-weight: inherit }
 ul, ol { list-style: none }
 button, input, textarea, select { font: inherit; color: inherit; margin: 0 }
-button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
 button:disabled { cursor: default }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 input, textarea, select { width: 100%; border: 0; background: none; border-radius: 0; outline-offset: 4px }
-::placeholder { color: var(--ink-2); opacity: .75 }
+::placeholder { color: var(--ink-2); opacity: .9 }
 em, i { font-style: normal }
 svg { display: block }
 
@@ -82,8 +84,8 @@ svg { display: block }
 .banner { max-width: 66rem; margin: 3.75rem 1rem 0 }
 
 /* Rahmen */
-.page { max-width: 68rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + .875rem) 1rem calc(env(safe-area-inset-bottom) + 7rem) }
-button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + .875rem); right: max(1rem, calc(50vw - 33rem)) }
+.page { max-width: 68rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + .875rem) max(1rem, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 7rem) max(1rem, env(safe-area-inset-left)) }
+button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + .875rem); right: max(1rem, env(safe-area-inset-right), calc(50vw - 33rem)) }
 .gear .dot { position: absolute; top: .375rem; right: .375rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--loss) }
 .top { max-width: 22rem; margin: 0 3.25rem 1.25rem 0; min-height: 2.5rem }
 .view > .stepper:first-child { padding-right: 3.25rem; align-items: flex-start }
@@ -98,8 +100,10 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .stepper.day .stepper-btns { flex-wrap: wrap }
 .stepper.day .round, .stepper.day .pill { height: 2.25rem }
 .stepper.day .round { width: 2.25rem }
-.stepper.day p { margin: 0; min-width: 6.25rem; text-align: center }
-.stepper.day .ring { flex: none; width: 5.25rem; margin: 0 }
+.stepper.day .stepper-btns { gap: .375rem }
+.stepper.day .pill { padding: 0 .625rem; font-size: .875rem }
+.stepper.day p { margin: 0; min-width: 6.5rem; font-size: .9375rem; text-align: center; white-space: nowrap }
+.stepper.day .ring { flex: none; width: 4.75rem; margin: 0 }
 .stepper.day .ring circle { stroke-width: 17 }
 .stepper.day .ring strong { font-size: 1.375rem }
 .stepper-btns { display: flex; gap: .5rem; align-items: center }
@@ -109,7 +113,11 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .round:disabled { opacity: .4 }
 .card .round:not(.accent), .page .stepper .round, .gear, .page .pill { background: var(--fill) }
 .pill { height: 2.5rem; padding: 0 .875rem; border-radius: 1.25rem; font-size: .9375rem; font-weight: 500 }
-.round:active:not(:disabled), .btn:active:not(:disabled), .chip:active, .moods button:active, .pill:active { transform: scale(.93); transition-duration: .08s }
+.round:active:not(:disabled), .chip:active, .moods button:active, .pill:active { transform: scale(.93); transition-duration: .08s }
+.btn:active:not(:disabled) { transform: scale(.97); transition-duration: .08s }
+/* Alles andere antwortet mit Abdunkeln, sobald der Finger liegt. */
+.seg button, .ghost, .link, .fold, .goal-main, .picked, .rows button, .cal button, .cmp button, .block, .login-links button, .toast button { transition: opacity .25s }
+:is(.seg button, .ghost:not(.grab), .link, .fold, .goal-main, .picked, .rows button, .cal button, .cmp button, .block, .login-links button, .toast button):active:not(:disabled) { opacity: .5; transition-duration: 0s }
 
 .card { border-top: 1px solid var(--line); padding: 1.375rem 0; min-width: 0 }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; font-size: .9375rem }
@@ -158,7 +166,7 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 
 /* Journal */
 .top-goals ol { display: grid }
-.top-goals li { display: flex; align-items: center; gap: .875rem; padding: .875rem 0 }
+.top-goals li { display: flex; align-items: flex-start; gap: .875rem; padding: .875rem 0 }
 .top-goals li + li { border-top: 1px solid var(--line) }
 .top-goals li:last-child { padding-bottom: .25rem }
 .top-goals textarea { background: none; border-radius: 0; padding: 0; outline-offset: 4px; font-size: 1.3125rem; font-weight: 600; letter-spacing: -.015em; line-height: 1.3 }
@@ -166,7 +174,10 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .top-goals .chips { margin-top: 1rem }
 .done input, .done textarea, .done b { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1px }
 .list { position: relative }
-.list li { display: flex; align-items: center; gap: .75rem; padding: .625rem 0; border-bottom: 1px solid var(--line) }
+.list li { display: flex; align-items: flex-start; gap: .75rem; padding: .625rem 0; border-bottom: 1px solid var(--line) }
+.list textarea, .wins textarea { flex: 1; min-width: 0; background: none; border-radius: 0; padding: 0; outline-offset: 4px }
+.list .ghost { margin: -.25rem 0 }
+.grab:disabled { visibility: hidden }
 .ghost.grab { touch-action: none; cursor: grab }
 .ghost.grab:active { cursor: grabbing }
 .round[aria-disabled=true] { opacity: .5 }
@@ -193,7 +204,8 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 .slot::before { content: ''; position: absolute; left: 3.25rem; right: 0; top: 0; border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent) }
 .slot.hour::before { border-color: var(--line) }
 .slot span { position: absolute; left: 0; top: -.5625rem; font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums }
-@media (hover: hover) { .slot:hover { background: linear-gradient(90deg, transparent 3.25rem, var(--fill) 0) } }
+@media (hover: hover) and (pointer: fine) { .slot:hover { background: linear-gradient(90deg, transparent 3.25rem, var(--fill) 0) } }
+.slot:active { background: linear-gradient(90deg, transparent 3.25rem, var(--fill) 0) }
 .block { position: absolute; left: 3.5rem; right: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: .3125rem .625rem; border-radius: .5rem; background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); text-align: left; font-size: .875rem; line-height: 1.25; overflow: hidden }
 .block b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .block span { font-size: .75rem; color: var(--ink-2) }
@@ -234,6 +246,7 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 /* Trading */
 .hero { display: grid; gap: .25rem }
 .hero strong { font-size: 3rem; line-height: 1.1; font-weight: 700; letter-spacing: -.035em; overflow-wrap: anywhere }
+.hero strong.long { font-size: min(3rem, 10.4vw) }
 .hero .muted { font-size: .9375rem }
 .hero .seg, .hero .empty { margin-top: .75rem }
 .chart { position: relative; margin-top: .75rem; min-width: 0 }
@@ -251,7 +264,7 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: .25rem }
 .cal-h { text-align: center; font-size: .75rem; color: var(--ink-2); padding-bottom: .25rem }
 .cal button { position: relative; min-width: 0; height: 3.125rem; border-radius: .75rem; display: grid; align-content: center; justify-items: center; background: color-mix(in srgb, var(--fill) 50%, transparent); font-size: .875rem; line-height: 1.2; color: var(--ink) }
-.cal button b { font-size: .75rem; letter-spacing: -.02em; font-weight: 650 }
+.cal button b { font-size: min(.75rem, 3.1vw); letter-spacing: -.02em; font-weight: 650 }
 .cal .gain { background: var(--gain-soft) } .cal .gain b { color: var(--gain-ink) }
 .cal .loss { background: var(--loss-soft) } .cal .loss b { color: var(--loss-ink) }
 .cal .flat { background: var(--fill) }
@@ -342,10 +355,15 @@ button.fold { display: flex; justify-content: space-between; align-items: center
 .facts span { display: block; font-size: .8125rem; color: var(--ink-2) }
 
 /* Karten von unten */
-.sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 34rem; max-height: calc(100dvh - 2rem); margin: 0 auto; padding: 0; border: 0; border-radius: 1.75rem 1.75rem 0 0; background: var(--sheet); color: var(--ink); overflow: hidden; box-shadow: var(--shadow); }
+.sheet { --kb: 0px; position: fixed; inset: auto 0 var(--kb); width: 100%; max-width: 34rem; max-height: calc(100dvh - 2rem - var(--kb)); margin: 0 auto; padding: 0; border: 0; border-radius: 1.75rem 1.75rem 0 0; background: var(--sheet); color: var(--ink); overflow: hidden; box-shadow: var(--shadow); }
 .sheet:focus { outline: none }
 .sheet::backdrop { background: rgb(0 0 0 / .38); opacity: var(--dim, 1) }
-.sheet-in { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem) }
+.sheet-in { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem - var(--kb)) }
+.tall .sheet-in { height: 60rem }
+.tall .sheet-body { flex: 1; display: flex; flex-direction: column; padding-bottom: 0 }
+.tall .sheet-body > * { flex: none }
+.sheet-foot { position: sticky; bottom: 0; margin-top: auto; padding: .75rem 0 calc(env(safe-area-inset-bottom) + 1rem); background: var(--sheet) }
+.sheet-foot .btn { width: 100% }
 .sheet-head { position: relative; flex: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.375rem 1.25rem .75rem; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none }
 .sheet-head h2 { font-size: 1.3125rem; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere }
 .sheet-head .round { width: 2.25rem; height: 2.25rem; background: var(--fill) }
@@ -373,11 +391,12 @@ button.fold { display: flex; justify-content: space-between; align-items: center
 
 /* Bewegung */
 span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-.roll.roll.roll { position: relative; color: inherit; font-size: inherit; margin: 0; display: inline-flex; flex-wrap: wrap; line-height: 1.2; font-variant-numeric: tabular-nums }
+.roll.roll.roll { position: relative; color: inherit; font-size: inherit; margin: 0; display: inline-flex; flex-wrap: wrap; --h: 1.2em; font-variant-numeric: tabular-nums; line-height: var(--h) }
+@supports (height: round(1.2em, 1px)) { .roll.roll.roll { --h: round(1.2em, 1px) } }
 .roll.roll > span:not(.sr) { display: inline-block; color: inherit; font-size: inherit; margin: 0 }
-.roll .digit { height: 1.2em; overflow: hidden; overflow: clip visible; clip-path: inset(0 -.1em) }
-.roll .digit > span { display: block; color: inherit; font-size: inherit; transition: transform .7s var(--spring) }
-.roll .digit i { display: block; height: 1.2em; width: auto; color: inherit; font-size: inherit; background: none; border-radius: 0 }
+.roll .digit { height: var(--h); overflow: hidden; overflow: clip visible; clip-path: inset(0 -.1em) }
+.roll .digit > span { display: block; color: inherit; font-size: inherit; transition: transform .5s var(--spring) }
+.roll .digit i { display: block; height: var(--h); width: auto; color: inherit; font-size: inherit; background: none; border-radius: 0 }
 .morph path { transition: transform .45s var(--bounce) }
 .toasts { position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 5rem); display: grid; justify-items: center; padding: 0 1rem; pointer-events: none }
 .toast { position: relative; display: flex; align-items: center; gap: .75rem; max-width: 100%; padding: .375rem .375rem .375rem 1.125rem; border-radius: 1.5rem; background: var(--ink); color: var(--bg); box-shadow: var(--shadow); overflow: hidden; pointer-events: auto; font-size: .9375rem }
@@ -400,6 +419,7 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
   .actions .btn { flex: none; min-width: 9rem }
   .sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.75rem }
   .grip { display: none }
+  .tall .sheet-in { height: 42rem }
 }
 @media (max-width: 24rem) { .screen { flex-wrap: wrap } }
 @media (prefers-reduced-motion: reduce) {

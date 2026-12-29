@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth, monthsOfWeek, weekOf, weekStart } from './dates'
-import { parseNum, signed } from './num'
+import { parseNum, signed, signedShort } from './num'
 import { byCategory, childProgress, cumulative, doneCount, monthTx, nutrients, streak, ticks, total } from './calc'
 import { Store, type Row } from './store'
 import { Sync, type Remote } from './sync'
@@ -157,4 +157,8 @@ describe('Speicher und Sync', () => {
     expect([u.get('neu'), u.get('da')]).toEqual([1, 'server'])
     expect(new Store(mem, 'local').list('')).toHaveLength(0)
   })
+})
+
+it('kürzt große Beträge für Kalender und Achse', () => {
+  expect([0, 553.05, -3751.5, 9999, 10000, 124679.05, -50000, 999499, 1250000].map(signedShort)).toEqual(['0', '+553', '−3.752', '+9.999', '+10k', '+125k', '−50k', '+999k', '+1,3\u00a0Mio.'])
 })

@@ -54,8 +54,8 @@ export function YearView({ onOpen }: { onOpen: (d: string) => void }) {
       <Stepper title={year} sub="Jeder Punkt ist ein Tag" onPrev={() => go(-1)} onNext={() => go(1)} />
       <div className="stats">
         <div><b><Num>{String(run)}</Num></b><span>{run === 1 ? 'Tag' : 'Tage'} in Serie</span></div>
-        <div><b><Num>{String(full)}</Num></b><span>Tage mit 3 von 3</span></div>
-        <div><b><Num>{String(reached)}</Num></b><span>Ziele geschafft</span></div>
+        <div><b><Num>{String(full)}</Num></b><span>{full === 1 ? 'Tag' : 'Tage'} mit 3 von 3</span></div>
+        <div><b><Num>{String(reached)}</Num></b><span>{reached === 1 ? 'Ziel' : 'Ziele'} geschafft</span></div>
       </div>
       <Card className="year">
         <div ref={ref}>

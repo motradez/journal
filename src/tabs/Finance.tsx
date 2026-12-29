@@ -46,7 +46,7 @@ export function Finance() {
         <div>
           <Card className="hero">
             <span className="muted">Bleibt übrig</span>
-            <strong className={income - spent < 0 ? 'loss' : ''}><Num>{signed(round2(income - spent)).replace('+', '')}</Num></strong>
+            <strong className={`${income - spent < 0 ? 'loss' : ''} ${signed(round2(income - spent)).length > 9 ? 'long' : ''}`}><Num>{signed(round2(income - spent)).replace('+', '')}</Num></strong>
             <div className="split"><div><span>Einnahmen</span><b><Num>{eur(income)}</Num></b></div><div><span>Ausgaben</span><b><Num>{eur(spent)}</Num></b></div></div>
           </Card>
           <Slide k={month}>
@@ -65,7 +65,7 @@ export function Finance() {
                 return (
                   <Li key={c}>
                     <button className="fold" aria-expanded={wide === c} disabled={!amount} onClick={() => setWide(wide === c ? '' : c)}><span>{c}{amount > 0 && <Chevron />}</span><b>{eur(amount)}</b></button>
-                    {b === undefined ? <small className="muted">{Math.round((amount / spent) * 100)} % deiner Ausgaben</small> : (
+                    {b === undefined ? <small className="muted">{amount / spent < 0.01 ? 'Unter 1' : Math.round((amount / spent) * 100)} % deiner Ausgaben</small> : (
                       <>
                         <Bar value={amount} max={b} tone={over ? 'loss' : 'accent'} label={`${c}: Budget verbraucht`} />
                         <small className={over ? 'loss' : 'muted'}>{over ? `${eur(round2(amount - b))} über Budget` : `${eur(round2(b - amount))} von ${eur(b)} frei`}</small>

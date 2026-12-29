@@ -17,11 +17,14 @@ const cents = nf({ style: 'currency', currency: 'EUR' })
 const whole = nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 const plain = nf({ maximumFractionDigits: 1 })
 const compact = nf({ notation: 'compact', maximumFractionDigits: 1 })
+const thousands = nf({ maximumFractionDigits: 1, maximumSignificantDigits: 3 })
 
 export const eur = (n: number) => (Number.isInteger(n) ? whole : cents).format(n)
 export const eur0 = (n: number) => whole.format(n)
 export const signed = (n: number) => (n > 0 ? '+' : '') + eur(n).replace('-', '−')
 export const signedShort = (n: number) =>
-  (n > 0 ? '+' : n < 0 ? '−' : '') + (Math.abs(n) >= 10000 ? compact : nf({ maximumFractionDigits: 0 })).format(Math.abs(n))
+  (n > 0 ? '+' : n < 0 ? '−' : '') + short(Math.abs(n))
+// Deutsch kürzt Tausender von sich aus nicht ab; im Kalender ist dafür kein Platz.
+const short = (n: number) => (n >= 999_500 ? compact.format(n) : n >= 10_000 ? `${thousands.format(n / 1000)}k` : nf({ maximumFractionDigits: 0 }).format(n))
 export const num = (n: number) => plain.format(n)
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100

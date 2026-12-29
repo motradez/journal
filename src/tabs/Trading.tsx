@@ -49,7 +49,7 @@ export function Trading() {
         <div>
           <Card className="hero">
             <span className="muted">PnL im {fmtMonth(month).split(' ')[0]}</span>
-            <strong className={tone(monthPnl)}><Num>{signed(monthPnl)}</Num></strong>
+            <strong className={`${tone(monthPnl)} ${signed(monthPnl).length > 9 ? 'long' : ''}`}><Num>{signed(monthPnl)}</Num></strong>
             <span className="muted">Ausgezahlt: {eur(paid(month))} im Monat, {eur(paid(''))} insgesamt</span>
             {points.length ? <PnlChart key={range + month} points={points} /> : <p className="empty">Trage deinen ersten Trade ein, dann erscheint hier deine Kurve.</p>}
             <Segmented label="Zeitraum" value={range} onChange={setRange} options={[['month', 'Monat'], ['year', 'Jahr'], ['all', 'Gesamt']]} />

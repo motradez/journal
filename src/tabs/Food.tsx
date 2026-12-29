@@ -48,7 +48,7 @@ export function Food() {
             {goal.kcal === null && <button className="btn" onClick={() => setGoals(true)}>Kalorienziel festlegen</button>}
             <div className="macros">
               {([['Protein', sum.protein, goal.protein], ['Kohlenhydrate', sum.carbs, goal.carbs]] as const).map(([l, v, g]) => (
-                <div key={l}><span>{l}</span><b>{v} g{g !== null && <em> / {num(g)} g</em>}</b><Bar value={v} max={g ?? 0} label={l} /></div>
+                <div key={l}><span>{l}</span><b>{num(v)} g{g !== null && <em> / {num(g)} g</em>}</b><Bar value={v} max={g ?? 0} label={l} /></div>
               ))}
             </div>
           </Card>
@@ -69,7 +69,7 @@ export function Food() {
                   <span className="meal-add">{mine.length > 0 && <span className="muted"><Num>{num(nutrients(mine.map((i) => i.data)).kcal)}</Num> kcal</span>}<button className="round accent" aria-label={`${label}: Lebensmittel hinzufügen`} onClick={() => setAdd(m)}><AddIcon count={mine.length} /></button></span>
                 </header>
                 <Expand open={wide === m && mine.length > 0}>
-                  <ul className="rows"><Items>{mine.map((i) => <Li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{num(i.data.grams)} g{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{nutrients([i.data]).kcal} kcal</span></button></Li>)}</Items></ul>
+                  <ul className="rows"><Items>{mine.map((i) => <Li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{num(i.data.grams)} g{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{num(nutrients([i.data]).kcal)} kcal</span></button></Li>)}</Items></ul>
                 </Expand>
               </Card>
             )
@@ -104,7 +104,7 @@ function Amount({ food, grams, action, onDone }: { food: F; grams: number; actio
     <form onSubmit={(e) => { e.preventDefault(); if (ok) onDone(g) }}>
       <Field label="Menge"><NumInput data-autofocus value={g} suffix="g" onChange={setG} /></Field>
       <div className="chips">{[...new Set([food.portion ?? 100, 50, 100, 200])].map((x) => <button type="button" key={x} className="chip" aria-pressed={g === x} onClick={() => setG(x)}>{x === food.portion ? `1 Portion (${x} g)` : `${x} g`}</button>)}</div>
-      <div className="facts"><div><b>{n.kcal}</b><span>kcal</span></div><div><b>{n.protein} g</b><span>Protein</span></div><div><b>{n.carbs} g</b><span>Kohlenhydrate</span></div></div>
+      <div className="facts"><div><b>{num(n.kcal)}</b><span>kcal</span></div><div><b>{num(n.protein)} g</b><span>Protein</span></div><div><b>{num(n.carbs)} g</b><span>Kohlenhydrate</span></div></div>
       <button className="btn primary" disabled={!ok}>{action}</button>
     </form>
   )
@@ -162,7 +162,7 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
   const f = favs.map((x) => x.data).filter((x) => matches(x, term))
   const base = term ? BASICS.filter((x) => matches(x, term)).slice(0, 8) : []
   return (
-    <Sheet key="search" title={title} onClose={onClose}>
+    <Sheet key="search" tall title={title} onClose={onClose}>
       <input type="search" data-autofocus aria-label="Lebensmittel suchen" placeholder="Lebensmittel suchen" value={q} onChange={(e) => setQ(e.target.value)} />
       {list('Favoriten', f)}
       {!term && list('Zuletzt gegessen', recent)}
@@ -172,8 +172,8 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
       {web.state === 'error' && <p className="empty">Die Produktsuche ist gerade nicht erreichbar. Grundnahrungsmittel und Favoriten gehen weiter.</p>}
       {web.state === 'ok' && web.q !== '' && !web.hits.length && !base.length && !f.length && <p className="empty">Nichts gefunden. Leg es mit den Werten von der Packung selbst an.</p>}
       {!term && !f.length && !recent.length && <p className="empty">Such nach einem Lebensmittel oder einer Marke. Mit dem Stern merkst du dir, was du oft isst.</p>}
-      <button className="btn" onClick={() => setOwn(true)}>Eigenes Lebensmittel anlegen</button>
       {term && <small className="muted">Produktdaten: Open Food Facts</small>}
+      <div className="sheet-foot"><button className="btn" onClick={() => setOwn(true)}>Eigenes Lebensmittel anlegen</button></div>
     </Sheet>
   )
 }
