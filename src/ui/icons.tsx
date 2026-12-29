@@ -1,6 +1,6 @@
-const I = ({ d, fill }: { d: string; fill?: boolean }) => (
+const I = ({ d, fill, len }: { d: string; fill?: boolean; len?: number }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={d} />
+    <path d={d} pathLength={len} />
   </svg>
 )
 export const JournalIcon = () => <I d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.500 19V5A1.500 1.500 0 0 1 6 3.500ZM8.500 3.500v17M11.500 8.500h4M11.500 12h4" />
@@ -11,8 +11,11 @@ export const Left = () => <I d="m14.500 5.500-6.500 6.500 6.500 6.500" />
 export const Right = () => <I d="m9.500 5.500 6.500 6.500-6.500 6.500" />
 export const Plus = () => <I d="M12 5v14M5 12h14" />
 export const Minus = () => <I d="M5 12h14" />
-export const Check = () => <I d="m6 12.500 4 4 8-9" />
+export const Check = () => <I len={1} d="m6 12.500 4 4 8-9" />
 export const Close = () => <I d="m7 7 10 10M17 7 7 17" />
+export const Chevron = () => <I d="m7 10 5 5 5-5" />
+export const Grip = () => <I d="M8 9.5h8M8 14.5h8" />
+export const UndoIcon = () => <I d="M9 5 4.500 9.500 9 14M5 9.500h8.500a5 5 0 0 1 0 10H9" />
 export const Gear = () => <I d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM7 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z" />
 export const Star = ({ on }: { on: boolean }) => <I fill={on} d="m12 4 2.400 5 5.500.700-4 3.800 1 5.400L12 16.300l-4.900 2.600 1-5.400-4-3.800 5.500-.700z" />
 export const Up = () => <I d="M12 19V5M6 11l6-6 6 6" />

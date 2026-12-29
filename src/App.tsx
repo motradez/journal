@@ -9,6 +9,9 @@ import { Finance } from './tabs/Finance'
 import { Food } from './tabs/Food'
 import { Journal } from './tabs/Journal'
 import { Trading } from './tabs/Trading'
+import { AnimatePresence, MotionConfig } from 'motion/react'
+import { Slide, usePointerPlay } from './ui/motion'
+import { UndoToast } from './ui/undo'
 import { FinanceIcon, FoodIcon, Gear, JournalIcon, TradeIcon } from './ui/icons'
 
 type User = { id: string; email: string | null }
@@ -65,6 +68,7 @@ function Main({ user }: { user: User | null }) {
   const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
   const [settings, setSettings] = useState(false)
   const sync = useRef<Sync | null>(null)
+  usePointerPlay()
   const run = useCallback(async () => sync.current?.run(), [])
 
   useEffect(() => {
@@ -104,20 +108,25 @@ function Main({ user }: { user: User | null }) {
     scrollTo(0, 0)
   }
   const View = { journal: Journal, trading: Trading, finance: Finance, food: Food }[tab]
+  const at = TABS.findIndex(([t]) => t === tab)
   return (
     <StoreCtx value={store}>
+     <MotionConfig reducedMotion="user">
       <button className="round gear" aria-label="Einstellungen" onClick={() => setSettings(true)}>
         <Gear />
         {(state === 'error' || !user) && <span className="dot" />}
       </button>
       {store.full && <p className="error banner" role="alert">Der Speicher dieses Browsers ist voll. Neue Einträge überleben kein Neuladen, bis sie synchronisiert sind.</p>}
-      <main className="page"><View /></main>
+      <main className="page"><Slide k={at} className="view"><View /></Slide></main>
+      <UndoToast />
       <nav className="tabs" aria-label="Bereiche">
+        <span className="tabs-thumb" style={{ transform: `translateX(${at * 100}%)` }} />
         {TABS.map(([t, label, Icon]) => (
           <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => pick(t)}><Icon /><span>{label}</span></button>
         ))}
       </nav>
-      {settings && <Settings email={user?.email ?? null} sync={state} onSync={run} onClose={() => setSettings(false)} />}
+      <AnimatePresence>{settings && <Settings email={user?.email ?? null} sync={state} onSync={run} onClose={() => setSettings(false)} />}</AnimatePresence>
+     </MotionConfig>
     </StoreCtx>
   )
 }

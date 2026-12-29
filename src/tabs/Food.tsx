@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { nutrients } from '../lib/calc'
 import { uid, useList, useRec, useStore } from '../lib/data'
 import { addDays, fmtDay, relDay, today } from '../lib/dates'
 import { BASICS, matches, searchProducts } from '../lib/foods'
 import { num } from '../lib/num'
 import type { Food as F, FoodEntry, Item, Meal, Nutrition } from '../lib/types'
-import { Plus, Star } from '../ui/icons'
+import { Chevron, Star } from '../ui/icons'
+import { AddIcon, Expand, Items, Li, Num, Slide } from '../ui/motion'
+import { useRemove } from '../ui/undo'
 import { Bar, Card, Count, DeleteButton, Field, NumInput, Ring, Sheet, Stepper } from '../ui/ui'
 
 const MEALS: [Meal, string][] = [['breakfast', 'Frühstück'], ['lunch', 'Mittagessen'], ['dinner', 'Abendessen'], ['snack', 'Snacks']]
@@ -21,7 +24,9 @@ export function Food() {
   const [add, setAdd] = useState<Meal | null>(null)
   const [edit, setEdit] = useState<Item<FoodEntry> | null>(null)
   const [goals, setGoals] = useState(false)
+  const [wide, setWide] = useState<Meal | null>(null)
   const store = useStore()
+  const remove = useRemove()
   const bump = (f: 'water' | 'fruit', by: number) => {
     const id = `intake/${date}/${f}`
     store.set(id, Math.max(0, (store.get<number>(id) ?? 0) + by))
@@ -36,7 +41,7 @@ export function Food() {
         <div>
           <Card title="Kalorien" action={<button className="link" onClick={() => setGoals(true)}>Ziele</button>}>
             <Ring value={sum.kcal} max={goal.kcal ?? 0} label={`${sum.kcal} Kilokalorien gegessen${goal.kcal ? ` von ${goal.kcal}` : ''}`}>
-              <strong>{num(left === null ? sum.kcal : Math.abs(left))}</strong>
+              <strong><Num>{num(left === null ? sum.kcal : Math.abs(left))}</Num></strong>
               <span>{left === null ? 'kcal gegessen' : left >= 0 ? 'kcal übrig' : 'kcal über Ziel'}</span>
               {left !== null && <small>{num(sum.kcal)} von {num(goal.kcal!)}</small>}
             </Ring>
@@ -48,39 +53,45 @@ export function Food() {
             </div>
           </Card>
           <Card title="Wasser und Obst">
-            <div className="intake"><div><b>{litre(water)}<em> / {litre(goal.water)}</em></b><span>Wasser, je Glas 250 ml</span></div><Count label="Glas Wasser" min={water <= 0} onMinus={() => bump('water', -GLASS)} onPlus={() => bump('water', GLASS)} /></div>
+            <div className="intake"><div><b><Num>{litre(water)}</Num><em> / {litre(goal.water)}</em></b><span>Wasser, je Glas 250 ml</span></div><Count label="Glas Wasser" value={Math.round(water / GLASS)} onMinus={() => bump('water', -GLASS)} onPlus={() => bump('water', GLASS)} /></div>
             <Bar value={water} max={goal.water} label="Wasser" />
-            <div className="intake"><div><b>{fruit}<em> / {num(goal.fruit)}</em></b><span>Portionen Obst, je eine Handvoll</span></div><Count label="Portion Obst" min={fruit <= 0} onMinus={() => bump('fruit', -1)} onPlus={() => bump('fruit', 1)} /></div>
+            <div className="intake"><div><b><Num>{num(fruit)}</Num><em> / {num(goal.fruit)}</em></b><span>Portionen Obst, je eine Handvoll</span></div><Count label="Portion Obst" value={fruit} onMinus={() => bump('fruit', -1)} onPlus={() => bump('fruit', 1)} /></div>
             <Bar value={fruit} max={goal.fruit} label="Obst" />
           </Card>
         </div>
-        <div>
+        <Slide k={date}>
           {MEALS.map(([m, label]) => {
             const mine = items.filter((i) => i.data.meal === m)
             return (
-              <Card key={m} title={label} className="meal" action={<span className="meal-add">{mine.length > 0 && <span className="muted">{num(nutrients(mine.map((i) => i.data)).kcal)} kcal</span>}<button className="round accent" aria-label={`${label}: Lebensmittel hinzufügen`} onClick={() => setAdd(m)}><Plus /></button></span>}>
-                {mine.length > 0 && (
-                  <ul className="rows">{mine.map((i) => <li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{num(i.data.grams)} g{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{nutrients([i.data]).kcal} kcal</span></button></li>)}</ul>
-                )}
+              <Card key={m} className="meal">
+                <header className="card-head">
+                  <h2><button className="fold" aria-expanded={wide === m} disabled={!mine.length} onClick={() => setWide(wide === m ? null : m)}><span>{label}{mine.length > 0 && <Chevron />}</span></button></h2>
+                  <span className="meal-add">{mine.length > 0 && <span className="muted"><Num>{num(nutrients(mine.map((i) => i.data)).kcal)}</Num> kcal</span>}<button className="round accent" aria-label={`${label}: Lebensmittel hinzufügen`} onClick={() => setAdd(m)}><AddIcon count={mine.length} /></button></span>
+                </header>
+                <Expand open={wide === m && mine.length > 0}>
+                  <ul className="rows"><Items>{mine.map((i) => <Li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{num(i.data.grams)} g{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{nutrients([i.data]).kcal} kcal</span></button></Li>)}</Items></ul>
+                </Expand>
               </Card>
             )
           })}
-        </div>
+        </Slide>
       </div>
-      {add && <AddSheet title={MEALS.find(([m]) => m === add)![1]} onClose={() => setAdd(null)} onAdd={(f, grams) => store.set(`food/${date}/${uid()}`, { ...f, grams, meal: add, at: Date.now() } satisfies FoodEntry)} />}
+      <AnimatePresence>
+      {add && <AddSheet key="add" title={MEALS.find(([m]) => m === add)![1]} onClose={() => setAdd(null)} onAdd={(f, grams) => { store.set(`food/${date}/${uid()}`, { ...f, grams, meal: add, at: Date.now() } satisfies FoodEntry); setWide(add) }} />}
       {edit && (
-        <Sheet title={edit.data.name} onClose={() => setEdit(null)}>
+        <Sheet key="edit" title={edit.data.name} onClose={() => setEdit(null)}>
           <Amount food={edit.data} grams={edit.data.grams} action="Speichern" onDone={(grams) => { store.set(edit.id, { ...edit.data, grams }); setEdit(null) }} />
-          <DeleteButton onDelete={() => { store.remove(edit.id); setEdit(null) }}>Entfernen</DeleteButton>
+          <DeleteButton onDelete={() => { remove(edit.id, `${edit.data.name} entfernt`); setEdit(null) }}>Entfernen</DeleteButton>
         </Sheet>
       )}
       {goals && (
-        <Sheet title="Tagesziele" onClose={() => setGoals(false)}>
+        <Sheet key="goals" title="Tagesziele" onClose={() => setGoals(false)}>
           {([['Kalorien', 'kcal', 'kcal'], ['Protein', 'protein', 'g'], ['Kohlenhydrate', 'carbs', 'g']] as const).map(([l, k, u]) => <label key={k} className="row"><span>{l}</span><NumInput value={goal[k]} suffix={u} placeholder="–" onChange={(n) => setGoal({ ...goal, [k]: n !== null && n > 0 ? n : null })} /></label>)}
           {([['Wasser', 'water', 'ml'], ['Obst', 'fruit', 'Port.']] as const).map(([l, k, u]) => <label key={k} className="row"><span>{l}</span><NumInput value={goal[k]} suffix={u} onChange={(n) => n !== null && n > 0 && setGoal({ ...goal, [k]: n })} /></label>)}
           <button className="btn primary" onClick={() => setGoals(false)}>Fertig</button>
         </Sheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

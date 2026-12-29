@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { AnimatePresence, Reorder, useDragControls } from 'motion/react'
 import { emptyGoals } from '../lib/calc'
-import { uid, useList, useRec } from '../lib/data'
+import { uid, useList, useRec, useStore } from '../lib/data'
 import { addDays, fmtDay, relDay, today, weekOf } from '../lib/dates'
 import type { DayGoal, Goal, Todo } from '../lib/types'
-import { Close, Face, Plus } from '../ui/icons'
+import { Close, Face, Grip } from '../ui/icons'
 import { Area, Card, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
+import { AddIcon, Num, Slide, SPRING } from '../ui/motion'
+import { offerUndo } from '../ui/undo'
 import { Goals } from './Goals'
 import { Timebox } from './Timebox'
 import { YearView } from './YearView'
@@ -17,9 +20,11 @@ export function Journal() {
   return (
     <>
       <div className="top"><Segmented label="Ansicht" value={view} onChange={setView} options={[['day', 'Tag'], ['goals', 'Ziele'], ['year', 'Jahr']]} /></div>
-      {view === 'day' && <Day key={date} date={date} setDate={setDate} />}
+      <Slide k={['day', 'goals', 'year'].indexOf(view)}>
+      {view === 'day' && <Day date={date} setDate={setDate} />}
       {view === 'goals' && <Goals />}
       {view === 'year' && <YearView onOpen={(d) => { setDate(d); setView('day'); scrollTo(0, 0) }} />}
+      </Slide>
     </>
   )
 }
@@ -32,15 +37,15 @@ function Day({ date, setDate }: { date: string; setDate: (d: string) => void }) 
   return (
     <>
       <Stepper title={rel} sub={fmtDay(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} onReset={date === today() ? undefined : () => setDate(today())}
-        ring={<Ring value={done} max={3} label={`${done} von 3 Zielen geschafft`}><strong>{done}/3</strong></Ring>} />
-      <div className="cols">
+        ring={<Ring value={done} max={3} label={`${done} von 3 Zielen geschafft`}><strong><Num>{`${done}/3`}</Num></strong></Ring>} />
+      <Slide k={date} className="cols">
         <div>
           <TopGoals date={date} goals={goals} setGoals={setGoals} />
           <Todos date={date} />
           <Timebox date={date} ideas={[...goals.filter((g) => !g.done), ...todos.filter((t) => !t.done)].map((x) => x.text).filter(Boolean)} />
         </div>
         <div><Review date={date} /></div>
-      </div>
+      </Slide>
     </>
   )
 }
@@ -73,29 +78,59 @@ function TopGoals({ date, goals, setGoals }: { date: string; goals: DayGoal[]; s
 }
 
 function Todos({ date }: { date: string }) {
-  const [todos, set] = useRec<Todo[]>(`day/${date}/todos`, NONE)
+  const key = `day/${date}/todos`
+  const store = useStore()
+  const [todos, set] = useRec<Todo[]>(key, NONE)
   const [text, setText] = useState('')
+  // Erledigtes rutscht nach unten, die eigene Reihenfolge bleibt.
+  const sink = (l: Todo[]) => [...l.filter((t) => !t.done), ...l.filter((t) => t.done)]
+  const shown = sink(todos)
+  const order = (ids: string[]) => set(sink(ids.map((id) => todos.find((t) => t.id === id)!)))
   const add = () => {
     if (!text.trim()) return
     set([...todos, { id: uid(), text: text.trim(), done: false }])
     setText('')
   }
+  const remove = (t: Todo) => {
+    const at = todos.findIndex((x) => x.id === t.id)
+    set(todos.filter((x) => x.id !== t.id))
+    offerUndo(t.text ? `„${t.text}“ entfernt` : 'To-do entfernt', () => {
+      const now = store.get<Todo[]>(key) ?? []
+      store.set(key, [...now.slice(0, at), t, ...now.slice(at)])
+    })
+  }
+  const step = (id: string, by: number) => {
+    const ids = shown.map((t) => t.id), i = ids.indexOf(id), j = i + by
+    if (j < 0 || j >= ids.length) return
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    order(ids)
+  }
   return (
     <Card title="To-dos">
-      <ul className="list">
-        {todos.map((t) => (
-          <li key={t.id} className={t.done ? 'done' : ''}>
-            <Tick on={t.done} label={t.text} onClick={() => set(todos.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} />
-            <input aria-label="To-do" value={t.text} onChange={(e) => set(todos.map((x) => (x.id === t.id ? { ...x, text: e.target.value } : x)))} />
-            <button className="ghost" aria-label={`${t.text} entfernen`} onClick={() => set(todos.filter((x) => x.id !== t.id))}><Close /></button>
-          </li>
-        ))}
-      </ul>
+      <Reorder.Group as="ul" axis="y" className="list" values={shown.map((t) => t.id)} onReorder={order}>
+        <AnimatePresence initial={false} mode="popLayout">
+          {shown.map((t) => (
+            <TodoRow key={t.id} todo={t} onStep={(by) => step(t.id, by)} onRemove={() => remove(t)} onChange={(p) => set(todos.map((x) => (x.id === t.id ? { ...x, ...p } : x)))} />
+          ))}
+        </AnimatePresence>
+      </Reorder.Group>
       <form className="adder" onSubmit={(e) => { e.preventDefault(); add() }}>
         <input aria-label="Neues To-do" placeholder="Noch etwas Kleines" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="round" aria-label="To-do hinzufügen" disabled={!text.trim()}><Plus /></button>
+        <button className="round" aria-label="To-do hinzufügen" aria-disabled={!text.trim()}><AddIcon count={todos.length} /></button>
       </form>
     </Card>
+  )
+}
+
+function TodoRow({ todo: t, onChange, onRemove, onStep, ref }: { todo: Todo; onChange: (p: Partial<Todo>) => void; onRemove: () => void; onStep: (by: number) => void; ref?: React.Ref<HTMLLIElement> }) {
+  const drag = useDragControls()
+  return (
+    <Reorder.Item ref={ref} value={t.id} dragListener={false} dragControls={drag} className={t.done ? 'done' : ''} initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={SPRING} whileDrag={{ scale: 1.03, backgroundColor: 'var(--sheet)', borderRadius: 12, boxShadow: '0 8px 24px rgb(0 0 0 / .16)' }}>
+      <Tick on={t.done} label={t.text} onClick={() => onChange({ done: !t.done })} />
+      <input aria-label="To-do" value={t.text} onChange={(e) => onChange({ text: e.target.value })} />
+      <button className="ghost" aria-label={`${t.text} entfernen`} onClick={onRemove}><Close /></button>
+      {!t.done && <button className="ghost grab" aria-label={`${t.text} verschieben, Pfeiltasten hoch und runter`} onPointerDown={(e) => drag.start(e)} onKeyDown={(e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); onStep(by) } }}><Grip /></button>}
+    </Reorder.Item>
   )
 }
 

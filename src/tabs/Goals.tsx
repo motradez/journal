@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { childProgress } from '../lib/calc'
 import { uid, useList, useStore } from '../lib/data'
 import { addDays, addMonths, fmtMonth, fmtWeek, monthOf, monthsOfWeek, today, weekOf, weekStart } from '../lib/dates'
 import type { Goal, GoalLevel, Item } from '../lib/types'
-import { Left, Plus, Right } from '../ui/icons'
+import { Left, Right } from '../ui/icons'
+import { AddIcon, Items, Li, Slide } from '../ui/motion'
+import { offerUndo } from '../ui/undo'
 import { Bar, DeleteButton, Field, Sheet, Tick } from '../ui/ui'
 
 const WORDS: Record<GoalLevel, { title: string; one: string; kids: string; empty: string }> = {
@@ -41,9 +44,11 @@ export function Goals() {
             <button className="round" aria-label={`${WORDS[level].title}: weiter`} onClick={() => step(1)}><Right /></button>
           </div>
         </header>
+        <Slide k={period}>
         {!items.length && <p className="empty">{WORDS[level].empty}</p>}
-        <ul className="list">{items.map((g) => row(g))}</ul>
-        <button className="btn add" onClick={add}><Plus />{WORDS[level].one}</button>
+        <ul className="list"><Items>{items.map((g) => row(g))}</Items></ul>
+        </Slide>
+        <button className="btn add" onClick={add}><AddIcon key={period} count={items.length} />{WORDS[level].one}</button>
       </section>
     )
   }
@@ -51,14 +56,14 @@ export function Goals() {
     const p = childProgress(id, goals)
     const parent = g.parent && goals.find((x) => x.id === g.parent)
     return (
-      <li key={id} className={g.done ? 'done' : ''}>
+      <Li key={id} className={g.done ? 'done' : ''}>
         <Tick on={g.done} label={g.title} onClick={() => store.set(id, { ...g, done: !g.done })} />
         <button className="goal-main" onClick={() => setEdit({ id, goal: g })}>
           <b>{g.title}</b>
           {g.level !== 'year' && <span>{parent ? `Für: ${parent.data.title}` : 'Noch nicht verknüpft'}</span>}
           {g.level !== 'week' && p.total > 0 && <><span>{p.done} von {p.total} {WORDS[g.level].kids} geschafft</span><Bar value={p.done} max={p.total} label={`Fortschritt ${g.title}`} /></>}
         </button>
-      </li>
+      </Li>
     )
   }
   return (
@@ -69,15 +74,22 @@ export function Goals() {
         {section('month', month, fmtMonth(month), (n) => setMonth(addMonths(month, n)))}
         {section('week', week, fmtWeek(week), (n) => setWeek(weekOf(addDays(weekStart(week), n * 7))))}
       </div>
+      <AnimatePresence>
       {edit && (
-        <GoalSheet edit={edit} parents={parents(edit.goal)} onClose={() => setEdit(null)}
+        <GoalSheet key="goal" edit={edit} parents={parents(edit.goal)} onClose={() => setEdit(null)}
           onSave={(g) => { store.set(edit.id ?? `goal/${uid()}`, g); setEdit(null) }}
           onDelete={() => {
-            for (const k of goals) if (k.data.parent === edit.id) store.set(k.id, { ...k.data, parent: null })
-            store.remove(edit.id!)
+            const id = edit.id!, old = store.get<Goal>(id), kids = goals.filter((k) => k.data.parent === id)
+            for (const k of kids) store.set(k.id, { ...k.data, parent: null })
+            store.remove(id)
+            offerUndo('Ziel gelöscht', () => {
+              store.set(id, old)
+              for (const { id: kid } of kids) { const now = store.get<Goal>(kid); if (now && !now.parent) store.set(kid, { ...now, parent: id }) }
+            })
             setEdit(null)
           }} />
       )}
+      </AnimatePresence>
     </>
   )
 }

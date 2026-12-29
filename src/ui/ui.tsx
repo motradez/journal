@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
+import { animate, useMotionValue, useMotionValueEvent, usePresence } from 'motion/react'
 import { parseNum, toInput } from '../lib/num'
 import { Check, Close, Left, Minus, Plus, Right } from './icons'
+import { Num } from './motion'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -51,54 +53,71 @@ export function Stepper({ title, sub, onPrev, onNext, onReset, ring }: { title: 
   )
 }
 
-/** Untere Karte (am Computer zentriert). Zum Schließen am Griff nach unten ziehen. */
+/**
+ * Untere Karte (am Computer zentriert). Eine Feder steuert `p` von 0 (offen) bis 1 (zu).
+ * Man kann sie jederzeit greifen, auch mitten in der Bewegung; sie läuft mit dem Schwung weiter.
+ */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const drag = useRef<{ y: number; dy: number; t: number; v: number } | null>(null)
-  const closing = useRef(false)
+  const p = useMotionValue(1)
+  const run = useRef<{ stop: () => void } | null>(null)
+  const drag = useRef<{ y: number; p: number } | null>(null)
+  const [present, gone] = usePresence()
   const id = useId()
+  const far = () => (matchMedia('(min-width: 56rem)').matches ? 90 : ref.current!.offsetHeight + 24)
+
+  const go = (to: 0 | 1, velocity = p.getVelocity(), then?: () => void) => {
+    run.current?.stop()
+    run.current = animate(p, to, { type: 'spring', bounce: 0, duration: to ? 0.32 : 0.42, velocity, restDelta: 0.002, onComplete: then })
+  }
+  const paint = (v: number) => {
+    const d = ref.current
+    if (!d) return
+    const wide = matchMedia('(min-width: 56rem)').matches
+    d.style.transform = calm() || !v ? '' : `translateY(${v * far()}px)`
+    d.style.opacity = wide || calm() ? String(Math.min(1, 1 - v)) : ''
+    d.style.setProperty('--dim', String(Math.max(0, Math.min(1, 1 - v))))
+  }
+  useMotionValueEvent(p, 'change', paint)
   useLayoutEffect(() => {
     const d = ref.current!
     d.showModal()
     // showModal würde sonst den Schließen-Knopf fokussieren.
-    ;(d.querySelector<HTMLElement>('[data-autofocus]') ?? d).focus()
-    return () => d.close()
+    ;(d.querySelector<HTMLElement>('[data-autofocus]') ?? d).focus({ preventScroll: true })
+    paint(p.get())
+    go(0, 0)
+    return () => {
+      run.current?.stop()
+      d.close()
+    }
   }, [])
-  const close = () => {
-    if (closing.current) return
-    closing.current = true
-    const d = ref.current!
-    d.classList.add('leaving')
-    const a = d.animate(calm() ? { opacity: 0 } : { transform: 'translateY(105%)' }, { duration: 220, easing: 'cubic-bezier(.4,0,.8,.4)', fill: 'forwards' })
-    a.onfinish = onClose
-  }
+  // Nach dem Speichern nimmt die Seite die Karte weg: erst hinausgleiten, dann entfernen.
+  useEffect(() => {
+    if (!present) go(1, undefined, gone)
+  }, [present])
+
+  const close = () => go(1, undefined, onClose)
   const down = (e: PointerEvent) => {
-    if ((e.target as Element).closest('button')) return
+    if (!present || (e.target as Element).closest('button')) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { y: e.clientY, dy: 0, t: e.timeStamp, v: 0 }
-    ref.current!.style.transition = 'none'
+    run.current?.stop()
+    drag.current = { y: e.clientY, p: p.get() }
   }
   const move = (e: PointerEvent) => {
     const g = drag.current
     if (!g) return
-    const raw = e.clientY - g.y
-    const dy = raw > 0 ? raw : raw * 0.15
-    g.v = ((dy - g.dy) / Math.max(1, e.timeStamp - g.t)) * 1000
-    g.dy = dy
-    g.t = e.timeStamp
-    ref.current!.style.transform = `translateY(${dy}px)`
+    const v = g.p + (e.clientY - g.y) / far()
+    p.set(v > 0 ? v : v * 0.15)
   }
   const up = () => {
-    const g = drag.current
-    if (!g) return
+    if (!drag.current) return
     drag.current = null
-    ref.current!.style.transition = ''
     // Schwung mitrechnen: ein kurzer schneller Wisch schließt ebenfalls.
-    if (g.dy + g.v * 0.2 > 160) close()
-    else ref.current!.style.transform = ''
+    if (p.get() + p.getVelocity() * 0.2 > 0.4) close()
+    else go(0)
   }
   return (
-    <dialog ref={ref} tabIndex={-1} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); close() }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <dialog ref={ref} tabIndex={-1} className="sheet" inert={!present} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); close() }} onClose={() => { if (ref.current && !ref.current.open) onClose() }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="sheet-in">
         <header className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <span className="grip" />
@@ -187,9 +206,13 @@ export function Ring({ value, max, children, label }: { value: number; max: numb
   )
 }
 
-export const Count = ({ onMinus, onPlus, label, min }: { onMinus: () => void; onPlus: () => void; label: string; min: boolean }) => (
-  <div className="count">
-    <button type="button" className="round" aria-label={`${label} weniger`} disabled={min} onClick={onMinus}><Minus /></button>
+/** Steht bei 0 nur als Plus da und klappt mit dem ersten Tipp zu − Zahl + auf. */
+export const Count = ({ value, onMinus, onPlus, label }: { value: number; onMinus: () => void; onPlus: () => void; label: string }) => (
+  <div className={`count ${value > 0 ? 'open' : ''}`}>
+    <span className="count-more" inert={value <= 0}>
+      <button type="button" className="round" aria-label={`${label} weniger`} onClick={onMinus}><Minus /></button>
+      <b><Num>{String(value)}</Num></b>
+    </span>
     <button type="button" className="round" aria-label={`${label} mehr`} onClick={onPlus}><Plus /></button>
   </div>
 )
@@ -205,8 +228,7 @@ export function useWidth() {
   return [ref, w] as const
 }
 
-/** Zweiter Tipp löscht wirklich. */
-export function DeleteButton({ onDelete, children = 'Löschen' }: { onDelete: () => void; children?: string }) {
-  const [sure, set] = useState(false)
-  return <button type="button" className="btn danger" onBlur={() => set(false)} onClick={() => (sure ? onDelete() : set(true))}>{sure ? 'Wirklich löschen?' : children}</button>
-}
+/** Löscht sofort; der Hinweis „Rückgängig“ holt es zurück. */
+export const DeleteButton = ({ onDelete, children = 'Löschen' }: { onDelete: () => void; children?: string }) => (
+  <button type="button" className="btn danger" onClick={onDelete}>{children}</button>
+)

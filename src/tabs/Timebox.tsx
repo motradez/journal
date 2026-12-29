@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { uid, useRec } from '../lib/data'
+import { AnimatePresence } from 'motion/react'
+import { uid, useRec, useStore } from '../lib/data'
 import { today } from '../lib/dates'
 import type { Block } from '../lib/types'
 import { Card, DeleteButton, Field, Sheet } from '../ui/ui'
+import { offerUndo } from '../ui/undo'
 
 const ROW = 30
 const clock = (s: number) => `${String(Math.floor(s / 2)).padStart(2, '0')}:${s % 2 ? '30' : '00'}`
@@ -10,6 +12,7 @@ const NONE: Block[] = []
 
 export function Timebox({ date, ideas }: { date: string; ideas: string[] }) {
   const [blocks, set] = useRec<Block[]>(`day/${date}/blocks`, NONE)
+  const store = useStore()
   const [edit, setEdit] = useState<Block | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const [now, setNow] = useState(() => new Date())
@@ -43,11 +46,18 @@ export function Timebox({ date, ideas }: { date: string; ideas: string[] }) {
           {isToday && <i className="now" style={{ top: pos }} />}
         </div>
       </div>
+      <AnimatePresence>
       {edit && (
-        <BlockSheet block={edit} others={blocks.filter((b) => b.id !== edit.id)} ideas={ideas} onClose={() => setEdit(null)}
+        <BlockSheet key="block" block={edit} others={blocks.filter((b) => b.id !== edit.id)} ideas={ideas} onClose={() => setEdit(null)}
           onSave={(b) => { set([...blocks.filter((x) => x.id !== edit.id), { ...b, id: b.id || uid() }].sort((x, y) => x.start - y.start)); setEdit(null) }}
-          onDelete={() => { set(blocks.filter((x) => x.id !== edit.id)); setEdit(null) }} />
+          onDelete={() => { 
+            const id = `day/${date}/blocks`
+            set(blocks.filter((x) => x.id !== edit.id))
+            offerUndo(`${edit.title} gelöscht`, () => store.set(id, [...(store.get<Block[]>(id) ?? []), edit].sort((x, y) => x.start - y.start)))
+            setEdit(null)
+          }} />
       )}
+      </AnimatePresence>
     </Card>
   )
 }

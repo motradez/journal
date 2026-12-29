@@ -3,6 +3,7 @@ import { doneCount, streak } from '../lib/calc'
 import { useList } from '../lib/data'
 import { addDays, daysInMonth, fmtDay, fmtMonthShort, relDay, today } from '../lib/dates'
 import type { DayGoal } from '../lib/types'
+import { Num, Slide } from '../ui/motion'
 import { Card, Stepper, useWidth } from '../ui/ui'
 
 const LABEL = 34
@@ -52,14 +53,14 @@ export function YearView({ onOpen }: { onOpen: (d: string) => void }) {
     <>
       <Stepper title={year} sub="Jeder Punkt ist ein Tag" onPrev={() => go(-1)} onNext={() => go(1)} />
       <div className="stats">
-        <div><b>{run}</b><span>{run === 1 ? 'Tag' : 'Tage'} in Serie</span></div>
-        <div><b>{full}</b><span>Tage mit 3 von 3</span></div>
-        <div><b>{reached}</b><span>Ziele geschafft</span></div>
+        <div><b><Num>{String(run)}</Num></b><span>{run === 1 ? 'Tag' : 'Tage'} in Serie</span></div>
+        <div><b><Num>{String(full)}</Num></b><span>Tage mit 3 von 3</span></div>
+        <div><b><Num>{String(reached)}</Num></b><span>Ziele geschafft</span></div>
       </div>
       <Card className="year">
         <div ref={ref}>
           {w > 0 && (
-            <svg width={w} height={rowH * 12} tabIndex={0} role="application" aria-label={`Jahr ${year}. Mit den Pfeiltasten Tag wählen, Eingabe öffnet ihn. Gewählt: ${fmtDay(sel)}, ${text(sel)}`} onPointerDown={at} onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && at(e)} onClick={(e) => (e.nativeEvent as globalThis.PointerEvent).pointerType === 'mouse' && onOpen(sel)} onKeyDown={key}>
+            <Slide k={year}><svg width={w} height={rowH * 12} tabIndex={0} role="application" aria-label={`Jahr ${year}. Mit den Pfeiltasten Tag wählen, Eingabe öffnet ihn. Gewählt: ${fmtDay(sel)}, ${text(sel)}`} onPointerDown={at} onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && at(e)} onClick={(e) => (e.nativeEvent as globalThis.PointerEvent).pointerType === 'mouse' && onOpen(sel)} onKeyDown={key}>
               {Array.from({ length: 12 }, (_, m) => {
                 const ym = `${year}-${String(m + 1).padStart(2, '0')}`
                 return (
@@ -79,7 +80,7 @@ export function YearView({ onOpen }: { onOpen: (d: string) => void }) {
                   </g>
                 )
               })}
-            </svg>
+            </svg></Slide>
           )}
         </div>
         <div className="legend"><span>Ziele am Tag</span>{[0, 1, 2, 3].map((n) => <span key={n}><i className={`l${n}`} />{n}</span>)}</div>

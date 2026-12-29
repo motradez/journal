@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { cumulative, pnlByDay } from '../lib/calc'
 import { uid, useList, useStore } from '../lib/data'
 import { addMonths, daysInMonth, fmtDay, fmtMonth, fmtShort, monthOf, today, weekday } from '../lib/dates'
 import { eur, num, round2, signed, signedShort } from '../lib/num'
 import type { Item, Payout, Trade } from '../lib/types'
-import { Down, Plus, Up } from '../ui/icons'
+import { Down, Up } from '../ui/icons'
+import { AddIcon, Items, Li, Num, Slide } from '../ui/motion'
+import { useRemove } from '../ui/undo'
 import { PnlChart } from '../ui/PnlChart'
 import { Card, DeleteButton, Field, NumInput, Segmented, Sheet, Stepper } from '../ui/ui'
 
@@ -39,20 +42,20 @@ export function Trading() {
     <>
       <Stepper title="Trading" sub={fmtMonth(month)} onPrev={() => go(addMonths(month, -1))} onNext={() => go(addMonths(month, 1))} onReset={month === monthOf(now) ? undefined : () => go(monthOf(now))} />
       <div className="actions">
-        <button className="btn primary" onClick={() => setOpen({ kind: 'trade' })}><Plus />Trade</button>
-        <button className="btn" onClick={() => setOpen({ kind: 'payout' })}><Plus />Payout</button>
+        <button className="btn primary" onClick={() => setOpen({ kind: 'trade' })}><AddIcon count={trades.length} />Trade</button>
+        <button className="btn" onClick={() => setOpen({ kind: 'payout' })}><AddIcon count={payouts.length} />Payout</button>
       </div>
       <div className="cols">
         <div>
           <Card className="hero">
             <span className="muted">PnL im {fmtMonth(month).split(' ')[0]}</span>
-            <strong className={tone(monthPnl)}>{signed(monthPnl)}</strong>
+            <strong className={tone(monthPnl)}><Num>{signed(monthPnl)}</Num></strong>
             <span className="muted">Ausgezahlt: {eur(paid(month))} im Monat, {eur(paid(''))} insgesamt</span>
             {points.length ? <PnlChart key={range + month} points={points} /> : <p className="empty">Trage deinen ersten Trade ein, dann erscheint hier deine Kurve.</p>}
             <Segmented label="Zeitraum" value={range} onChange={setRange} options={[['month', 'Monat'], ['year', 'Jahr'], ['all', 'Gesamt']]} />
           </Card>
         </div>
-        <div>
+        <Slide k={month}>
           <Card title="Kalender">
             <div className="cal">
               {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => <span key={d} className="cal-h">{d}</span>)}
@@ -70,25 +73,27 @@ export function Trading() {
           </Card>
           <Card title={fmtDay(day)} action={byDay.has(day) && <b className={tone(byDay.get(day)!)}>{signed(byDay.get(day)!)}</b>}>
             {!dayTrades.length && !dayPayouts.length && <p className="empty">Keine Einträge an diesem Tag.</p>}
-            <ul className="rows">
+            <ul className="rows"><Items>
               {dayTrades.map((t) => (
-                <li key={t.id}><button onClick={() => setOpen({ kind: 'trade', item: t })}>
+                <Li key={t.id}><button onClick={() => setOpen({ kind: 'trade', item: t })}>
                   <span className="side">{t.data.side === 'long' ? <Up /> : <Down />}</span>
                   <span><b>{t.data.side === 'long' ? 'Long' : 'Short'}</b>{t.data.rr != null && <span>RR {num(t.data.rr)}</span>}</span>
                   <b className={tone(t.data.pnl)}>{signed(t.data.pnl)}</b>
-                </button></li>
+                </button></Li>
               ))}
               {dayPayouts.map((p) => (
-                <li key={p.id}><button onClick={() => setOpen({ kind: 'payout', item: p })}>
+                <Li key={p.id}><button onClick={() => setOpen({ kind: 'payout', item: p })}>
                   <span className="side paid">€</span><span><b>Payout</b><span>{fmtShort(p.data.date)}</span></span><b>{eur(p.data.amount)}</b>
-                </button></li>
+                </button></Li>
               ))}
-            </ul>
+            </Items></ul>
           </Card>
-        </div>
+        </Slide>
       </div>
-      {open?.kind === 'trade' && <TradeSheet item={open.item} date={day} onClose={() => setOpen(null)} onDone={setDone} />}
-      {open?.kind === 'payout' && <PayoutSheet item={open.item} date={day} onClose={() => setOpen(null)} onDone={setDone} />}
+      <AnimatePresence>
+      {open?.kind === 'trade' && <TradeSheet key="trade" item={open.item} date={day} onClose={() => setOpen(null)} onDone={setDone} />}
+      {open?.kind === 'payout' && <PayoutSheet key="payout" item={open.item} date={day} onClose={() => setOpen(null)} onDone={setDone} />}
+      </AnimatePresence>
     </>
   )
   function setDone(date: string) {
@@ -102,6 +107,7 @@ type Props<T> = { item?: Item<T>; date: string; onClose: () => void; onDone: (da
 
 function TradeSheet({ item, date, onClose, onDone }: Props<Trade>) {
   const store = useStore()
+  const remove = useRemove()
   const t = item?.data
   const [side, setSide] = useState<Trade['side']>(t?.side ?? 'long')
   const [win, setWin] = useState<'win' | 'loss'>(t && t.pnl < 0 ? 'loss' : 'win')
@@ -124,7 +130,7 @@ function TradeSheet({ item, date, onClose, onDone }: Props<Trade>) {
         </div>
         <Field label="Datum"><input type="date" required value={d} onChange={(e) => setD(e.target.value)} /></Field>
         <button className="btn primary" disabled={amount === null || !d}>Speichern</button>
-        {item && <DeleteButton onDelete={() => { store.remove(item.id); onDone(t!.date) }} />}
+        {item && <DeleteButton onDelete={() => { remove(item.id, 'Trade gelöscht'); onDone(t!.date) }} />}
       </form>
     </Sheet>
   )
@@ -132,6 +138,7 @@ function TradeSheet({ item, date, onClose, onDone }: Props<Trade>) {
 
 function PayoutSheet({ item, date, onClose, onDone }: Props<Payout>) {
   const store = useStore()
+  const remove = useRemove()
   const [amount, setAmount] = useState<number | null>(item?.data.amount ?? null)
   const [d, setD] = useState(item?.data.date ?? date)
   const ok = amount !== null && amount > 0 && !!d
@@ -142,7 +149,7 @@ function PayoutSheet({ item, date, onClose, onDone }: Props<Payout>) {
         <Field label="Datum"><input type="date" required value={d} onChange={(e) => setD(e.target.value)} /></Field>
         <p className="note">Zählt in deinen Finanzen automatisch als Einnahme.</p>
         <button className="btn primary" disabled={!ok}>Speichern</button>
-        {item && <DeleteButton onDelete={() => { store.remove(item.id); onDone(item.data.date) }} />}
+        {item && <DeleteButton onDelete={() => { remove(item.id, 'Payout gelöscht'); onDone(item.data.date) }} />}
       </form>
     </Sheet>
   )

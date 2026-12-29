@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { byCategory, monthTx, PAYOUTS, total } from '../lib/calc'
 import { uid, useList, useRec, useStore } from '../lib/data'
 import { addMonths, fmtMonth, fmtMonthShort, fmtShort, monthOf, today } from '../lib/dates'
 import { eur, eur0, round2, signed } from '../lib/num'
 import { supabase } from '../lib/supabase'
 import type { Item, Payout, Tx } from '../lib/types'
-import { Plus } from '../ui/icons'
+import { Chevron } from '../ui/icons'
+import { AddIcon, Expand, Items, Li, Num, Slide } from '../ui/motion'
+import { useRemove } from '../ui/undo'
 import { Bar, Card, DeleteButton, Field, NumInput, Segmented, Sheet, Stepper } from '../ui/ui'
 
 const CATS: Record<Tx['type'], string[]> = {
@@ -23,6 +26,8 @@ export function Finance() {
   const [month, setMonth] = useState(now)
   const [edit, setEdit] = useState<{ item?: Item<Tx> } | null>(null)
   const [budget, setBudget] = useState(false)
+  const [wide, setWide] = useState('')
+  const [sort, setSort] = useState<'date' | 'amount'>('date')
 
   const list = monthTx(txs, payouts, month).sort((a, b) => (a.data.date.slice(8) < b.data.date.slice(8) ? 1 : a.data.date.slice(8) > b.data.date.slice(8) ? -1 : b.data.at - a.data.at))
   const income = total(list, 'income'), spent = total(list, 'expense')
@@ -36,14 +41,15 @@ export function Finance() {
   return (
     <>
       <Stepper title="Finanzen" sub={fmtMonth(month)} onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} onReset={month === now ? undefined : () => setMonth(now)} />
-      <div className="actions"><button className="btn primary" onClick={() => setEdit({})}><Plus />Buchung</button><button className="btn" onClick={() => setBudget(true)}>Budgets</button></div>
+      <div className="actions"><button className="btn primary" onClick={() => setEdit({})}><AddIcon count={txs.length} />Buchung</button><button className="btn" onClick={() => setBudget(true)}>Budgets</button></div>
       <div className="cols">
         <div>
           <Card className="hero">
             <span className="muted">Bleibt übrig</span>
-            <strong className={income - spent < 0 ? 'loss' : ''}>{signed(round2(income - spent)).replace('+', '')}</strong>
-            <div className="split"><div><span>Einnahmen</span><b>{eur(income)}</b></div><div><span>Ausgaben</span><b>{eur(spent)}</b></div></div>
+            <strong className={income - spent < 0 ? 'loss' : ''}><Num>{signed(round2(income - spent)).replace('+', '')}</Num></strong>
+            <div className="split"><div><span>Einnahmen</span><b><Num>{eur(income)}</Num></b></div><div><span>Ausgaben</span><b><Num>{eur(spent)}</Num></b></div></div>
           </Card>
+          <Slide k={month}>
           {spent > 0 && (
             <Card title="Trägt dich dein Trading?">
               <p className="cover">Payouts decken <b>{Math.floor((paid / spent) * 100)} %</b> deiner Ausgaben{paid >= spent ? '.' : `. Es fehlen ${eur(round2(spent - paid))}.`}</p>
@@ -52,43 +58,53 @@ export function Finance() {
           )}
           <Card title="Ausgaben nach Kategorie">
             {!cats.length && <p className="empty">Noch keine Ausgaben in diesem Monat.</p>}
-            <ul className="cats">
+            <ul className="cats"><Items>
               {cats.map(({ category: c, amount }) => {
                 const b = budgets[c]
                 const over = b !== undefined && amount > b
                 return (
-                  <li key={c}>
-                    <div><span>{c}</span><b>{eur(amount)}</b></div>
+                  <Li key={c}>
+                    <button className="fold" aria-expanded={wide === c} disabled={!amount} onClick={() => setWide(wide === c ? '' : c)}><span>{c}{amount > 0 && <Chevron />}</span><b>{eur(amount)}</b></button>
                     {b === undefined ? <small className="muted">{Math.round((amount / spent) * 100)} % deiner Ausgaben</small> : (
                       <>
                         <Bar value={amount} max={b} tone={over ? 'loss' : 'accent'} label={`${c}: Budget verbraucht`} />
                         <small className={over ? 'loss' : 'muted'}>{over ? `${eur(round2(amount - b))} über Budget` : `${eur(round2(b - amount))} von ${eur(b)} frei`}</small>
                       </>
                     )}
-                  </li>
+                    <Expand open={wide === c && amount > 0}>
+                      <ul className="rows sub">{list.filter((t) => t.data.type === 'expense' && t.data.category === c).map((t) => (
+                        <li key={t.id}><button onClick={() => setEdit({ item: t })}><span>{t.data.note || (t.data.monthly ? 'Monatlich' : 'Ohne Notiz')}<span>{fmtShort(t.data.date)}</span></span><span>{eur(t.data.amount)}</span></button></li>
+                      ))}</ul>
+                    </Expand>
+                  </Li>
                 )
               })}
-            </ul>
+            </Items></ul>
           </Card>
+          </Slide>
         </div>
         <div>
           <Compare data={six} />
+          <Slide k={month}>
           <Tips month={month} months={six.map((x) => x.m).filter((m) => monthTx(txs, payouts, m).length)} txs={txs} payouts={payouts} budgets={budgets} />
-          <Card title="Buchungen">
+          <Card title="Buchungen" action={list.length > 1 && <Segmented label="Sortieren" value={sort} onChange={setSort} options={[['date', 'Neueste'], ['amount', 'Höchste']]} />} className="bookings">
             {!list.length && <p className="empty">Trage Einnahmen und Ausgaben ein. Miete und Abos kannst du monatlich wiederholen lassen.</p>}
-            <ul className="rows">
-              {list.map((t) => (
-                <li key={t.id}><button disabled={t.id.startsWith('payout/')} onClick={() => setEdit({ item: t })}>
+            <ul className="rows"><Items>
+              {(sort === 'date' ? list : [...list].sort((a, b) => b.data.amount - a.data.amount)).map((t) => (
+                <Li key={t.id}><button disabled={t.id.startsWith('payout/')} onClick={() => setEdit({ item: t })}>
                   <span><b>{t.data.category}</b><span>{[t.data.monthly ? 'Monatlich' : fmtShort(t.data.date), t.data.note].filter(Boolean).join(' · ')}</span></span>
                   <b className={t.data.type === 'income' ? 'gain' : ''}>{t.data.type === 'income' ? '+' : '−'}{eur(t.data.amount)}</b>
-                </button></li>
+                </button></Li>
               ))}
-            </ul>
+            </Items></ul>
           </Card>
+          </Slide>
         </div>
       </div>
-      {edit && <TxSheet item={edit.item} month={month} onClose={() => setEdit(null)} />}
-      {budget && <BudgetSheet onClose={() => setBudget(false)} />}
+      <AnimatePresence>
+      {edit && <TxSheet key="tx" item={edit.item} month={month} onClose={() => setEdit(null)} />}
+      {budget && <BudgetSheet key="budget" onClose={() => setBudget(false)} />}
+      </AnimatePresence>
     </>
   )
 }
@@ -149,6 +165,7 @@ function Tips({ month, months, txs, payouts, budgets }: { month: string; months:
 
 function TxSheet({ item, month, onClose }: { item?: Item<Tx>; month: string; onClose: () => void }) {
   const store = useStore()
+  const remove = useRemove()
   const t = item?.data
   const [type, setType] = useState<Tx['type']>(t?.type ?? 'expense')
   const [category, setCategory] = useState(t?.category ?? '')
@@ -173,7 +190,7 @@ function TxSheet({ item, month, onClose }: { item?: Item<Tx>; month: string; onC
         <label className="row switch"><span>Jeden Monat wiederholen</span><input type="checkbox" role="switch" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} /></label>
         <button className="btn primary" disabled={!ok}>Speichern</button>
         {item && t!.monthly && month > monthOf(t!.date) && <button type="button" className="btn" onClick={() => { store.set(item.id, { ...t!, until: addMonths(month, -1) }); onClose() }}>Ab {fmtMonth(month)} beenden</button>}
-        {item && <DeleteButton onDelete={() => { store.remove(item.id); onClose() }}>{t!.monthly ? 'In allen Monaten löschen' : 'Löschen'}</DeleteButton>}
+        {item && <DeleteButton onDelete={() => { remove(item.id, `${t!.category} gelöscht`); onClose() }}>{t!.monthly ? 'In allen Monaten löschen' : 'Löschen'}</DeleteButton>}
       </form>
     </Sheet>
   )
