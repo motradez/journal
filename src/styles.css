@@ -129,11 +129,24 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .card-head h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em }
 .link { color: var(--accent); font-weight: 500; padding: .5rem; margin: -.5rem }
 
-/* iOS legt ab Version 26 eine Unschärfe über den oberen Rand installierter Web-Apps.
-   Sie entfällt nur, wenn dort ein fester, deckender Streifen in voller Breite liegt, höher als 10px.
-   Endet knapp über dem Inhalt. Regeln: github.com/rexdotsh/ios-pwa-top-blur */
-.top-edge { display: none }
-@media (pointer: coarse) { .top-edge { display: block; position: fixed; z-index: 4; inset: 0 0 auto; height: calc(env(safe-area-inset-top) + .75rem); background-color: var(--bg); pointer-events: none } }
+/* iOS legt ab Version 26 eine Unschärfe über den oberen Rand installierter Web-Apps. Sie reicht weit in
+   den Inhalt und lässt sich nicht einstellen. Sie entfällt, wenn oben ein fester Streifen in voller Breite
+   mit deckender Farbe liegt, höher als 10px. Regeln: github.com/rexdotsh/ios-pwa-top-blur
+   background-clip: text lässt ihn zählen, ohne dass er etwas malt. Er muss über .top-blur liegen. */
+.top-edge, .top-blur { display: none; position: fixed; inset: 0 0 auto; pointer-events: none }
+.top-edge { z-index: 5; height: calc(env(safe-area-inset-top) + .75rem); background-color: var(--bg); -webkit-background-clip: text; background-clip: text }
+/* Unsere eigene Unschärfe: kürzer, nach oben stärker, und erst da, wenn gescrollt ist. */
+.top-blur { z-index: 4; height: calc(env(safe-area-inset-top) + 1.5rem) }
+.top-blur::before, .top-blur::after { content: ''; position: absolute; inset: 0 }
+.top-blur::before { -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent) }
+.top-blur::after { background: linear-gradient(var(--bg) calc(100% - 1.5rem), transparent); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); -webkit-mask-image: linear-gradient(#000 25%, transparent 85%); mask-image: linear-gradient(#000 25%, transparent 85%) }
+@supports (animation-timeline: scroll()) {
+  /* Auf den Ebenen selbst: Deckkraft am Elternteil würde die Unschärfe abschalten. */
+  .top-blur::before, .top-blur::after { animation: top-blur linear both; animation-timeline: scroll(root); animation-range: 0 1rem }
+}
+@keyframes top-blur { from { opacity: 0 } }
+@media (pointer: coarse) { .top-edge, .top-blur { display: block } }
+@media (prefers-reduced-transparency: reduce) { .top-blur::before, .top-blur::after { -webkit-backdrop-filter: none; backdrop-filter: none } }
 .tabs { position: fixed; z-index: 5; inset: auto 0 0; display: flex; padding: .375rem max(.5rem, calc(50vw - 13rem)) calc(env(safe-area-inset-bottom) + .375rem); border-top: 1px solid var(--line); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%) }
 .tabs-thumb { position: absolute; left: max(.5rem, calc(50vw - 13rem)); width: calc((100% - 2 * max(.5rem, 50vw - 13rem)) / 4); top: .375rem; bottom: calc(env(safe-area-inset-bottom) + .375rem); transition: transform .5s var(--bounce) }
 .tabs-thumb::before { content: ''; position: absolute; inset: 0 .5rem; border-radius: .875rem; background: var(--accent-soft) }
