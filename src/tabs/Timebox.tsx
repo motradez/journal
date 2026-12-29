@@ -1,0 +1,77 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { uid, useRec } from '../lib/data'
+import { today } from '../lib/dates'
+import type { Block } from '../lib/types'
+import { Card, DeleteButton, Field, Sheet } from '../ui/ui'
+
+const ROW = 30
+const clock = (s: number) => `${String(Math.floor(s / 2)).padStart(2, '0')}:${s % 2 ? '30' : '00'}`
+const NONE: Block[] = []
+
+export function Timebox({ date, ideas }: { date: string; ideas: string[] }) {
+  const [blocks, set] = useRec<Block[]>(`day/${date}/blocks`, NONE)
+  const [edit, setEdit] = useState<Block | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [now, setNow] = useState(() => new Date())
+  const isToday = date === today()
+  const pos = (now.getHours() * 2 + now.getMinutes() / 30) * ROW
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  useLayoutEffect(() => {
+    box.current!.scrollTop = isToday ? pos - 120 : 6.5 * 2 * ROW
+    // nur beim Öffnen des Tages
+  }, [date])
+
+  const planned = blocks.reduce((n, b) => n + b.len, 0) / 2
+  return (
+    <Card title="Zeitplan" className="timebox" action={planned > 0 && <span className="muted">{String(planned).replace('.', ',')} Std. verplant</span>}>
+      <div className="tb-scroll" ref={box}>
+        <div className="tb" style={{ height: 48 * ROW }}>
+          {Array.from({ length: 48 }, (_, s) => (
+            <button key={s} className={`slot ${s % 2 ? '' : 'hour'}`} style={{ top: s * ROW, height: ROW }} aria-label={`${clock(s)} planen`} onClick={() => setEdit({ id: '', start: s, len: 1, title: '' })}>
+              {s % 2 === 0 && <span>{clock(s)}</span>}
+            </button>
+          ))}
+          {blocks.map((b) => (
+            <button key={b.id} className={`block ${b.len === 1 ? 'short' : ''}`} style={{ top: b.start * ROW + 1, height: b.len * ROW - 2 }} onClick={() => setEdit(b)}>
+              <b>{b.title}</b><span>{clock(b.start)}–{clock(b.start + b.len)}</span>
+            </button>
+          ))}
+          {isToday && <i className="now" style={{ top: pos }} />}
+        </div>
+      </div>
+      {edit && (
+        <BlockSheet block={edit} others={blocks.filter((b) => b.id !== edit.id)} ideas={ideas} onClose={() => setEdit(null)}
+          onSave={(b) => { set([...blocks.filter((x) => x.id !== edit.id), { ...b, id: b.id || uid() }].sort((x, y) => x.start - y.start)); setEdit(null) }}
+          onDelete={() => { set(blocks.filter((x) => x.id !== edit.id)); setEdit(null) }} />
+      )}
+    </Card>
+  )
+}
+
+function BlockSheet({ block, others, ideas, onSave, onDelete, onClose }: { block: Block; others: Block[]; ideas: string[]; onSave: (b: Block) => void; onDelete: () => void; onClose: () => void }) {
+  const [title, setTitle] = useState(block.title)
+  const [start, setStart] = useState(block.start)
+  const [len, setLen] = useState(block.len)
+  const taken = (s: number) => others.some((b) => s >= b.start && s < b.start + b.len)
+  // Ein Block endet spätestens dort, wo der nächste beginnt.
+  const limit = (s: number) => Math.min(48, ...others.filter((b) => b.start > s).map((b) => b.start))
+  const end = Math.min(start + len, limit(start))
+  return (
+    <Sheet title={block.id ? 'Block bearbeiten' : 'Zeit blocken'} onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); if (title.trim()) onSave({ id: block.id, title: title.trim(), start, len: end - start }) }}>
+        <Field label="Was?"><input data-autofocus value={title} placeholder="z. B. Marktvorbereitung" onChange={(e) => setTitle(e.target.value)} /></Field>
+        {!block.id && ideas.length > 0 && <div className="chips">{ideas.slice(0, 6).map((t, i) => <button type="button" key={i} className="chip" onClick={() => setTitle(t)}>{t}</button>)}</div>}
+        <div className="two">
+          <Field label="Von"><select value={start} onChange={(e) => setStart(+e.target.value)}>{Array.from({ length: 48 }, (_, s) => <option key={s} value={s} disabled={taken(s)}>{clock(s)}</option>)}</select></Field>
+          <Field label="Bis"><select value={end} onChange={(e) => setLen(+e.target.value - start)}>{Array.from({ length: limit(start) - start }, (_, i) => start + i + 1).map((s) => <option key={s} value={s}>{clock(s)}</option>)}</select></Field>
+        </div>
+        <button className="btn primary" disabled={!title.trim()}>Speichern</button>
+        {block.id && <DeleteButton onDelete={onDelete} />}
+      </form>
+    </Sheet>
+  )
+}

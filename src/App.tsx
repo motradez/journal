@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { StoreCtx } from './lib/data'
+import { Store } from './lib/store'
+import { remoteFor, supabase } from './lib/supabase'
+import { Sync, type SyncState } from './lib/sync'
+import { Login } from './Login'
+import { Settings } from './Settings'
+import { Finance } from './tabs/Finance'
+import { Food } from './tabs/Food'
+import { Journal } from './tabs/Journal'
+import { Trading } from './tabs/Trading'
+import { FinanceIcon, FoodIcon, Gear, JournalIcon, TradeIcon } from './ui/icons'
+
+type User = { id: string; email: string | null }
+const USER_KEY = 'journal:user'
+const remembered = (): User | null => {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+export function App() {
+  // Das gemerkte Konto öffnet die App auch ohne Internet.
+  const [user, setUser] = useState<User | null>(remembered)
+  const [ready, setReady] = useState(!supabase || !!user)
+  const [recovery, setRecovery] = useState(false)
+
+  useEffect(() => {
+    if (!supabase) return
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      if (session) {
+        const u = { id: session.user.id, email: session.user.email ?? null }
+        localStorage.setItem(USER_KEY, JSON.stringify(u))
+        setUser((old) => (old?.id === u.id ? old : u))
+      } else if (event === 'SIGNED_OUT' || navigator.onLine) {
+        localStorage.removeItem(USER_KEY)
+        setUser(null)
+      }
+      setReady(true)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (!ready) return null
+  if (recovery) return <Login recovery onDone={() => setRecovery(false)} />
+  if (supabase && !user) return <Login />
+  return <Main key={user?.id ?? 'local'} user={supabase ? user : null} />
+}
+
+type Tab = 'journal' | 'trading' | 'finance' | 'food'
+const TABS: [Tab, string, () => ReactNode][] = [
+  ['journal', 'Journal', JournalIcon],
+  ['trading', 'Trading', TradeIcon],
+  ['finance', 'Finanzen', FinanceIcon],
+  ['food', 'Ernährung', FoodIcon],
+]
+
+function Main({ user }: { user: User | null }) {
+  const [store] = useState(() => new Store(localStorage, user?.id ?? 'local'))
+  const [state, setState] = useState<SyncState>('idle')
+  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
+  const [settings, setSettings] = useState(false)
+  const sync = useRef<Sync | null>(null)
+  const run = useCallback(async () => sync.current?.run(), [])
+
+  useEffect(() => {
+    addEventListener('storage', store.onStorage)
+    return () => removeEventListener('storage', store.onStorage)
+  }, [store])
+
+  useEffect(() => {
+    if (!user) return
+    const s = (sync.current = new Sync(store, remoteFor(user.id), setState, () => {
+      const local = new Store(localStorage, 'local')
+      if (local.list('').length) store.adopt(local)
+    }))
+    void s.run()
+    let t = 0
+    const off = store.subscribe(() => {
+      if (!store.dirty().length) return
+      clearTimeout(t)
+      t = window.setTimeout(() => void s.run(), 1000)
+    })
+    const wake = () => void s.run()
+    const every = setInterval(() => document.visibilityState === 'visible' && wake(), 30_000)
+    document.addEventListener('visibilitychange', wake)
+    addEventListener('online', wake)
+    return () => {
+      off()
+      clearTimeout(t)
+      clearInterval(every)
+      document.removeEventListener('visibilitychange', wake)
+      removeEventListener('online', wake)
+    }
+  }, [store, user])
+
+  const pick = (t: Tab) => {
+    sessionStorage.setItem('journal:tab', t)
+    setTab(t)
+    scrollTo(0, 0)
+  }
+  const View = { journal: Journal, trading: Trading, finance: Finance, food: Food }[tab]
+  return (
+    <StoreCtx value={store}>
+      <button className="round gear" aria-label="Einstellungen" onClick={() => setSettings(true)}>
+        <Gear />
+        {(state === 'error' || !user) && <span className="dot" />}
+      </button>
+      {store.full && <p className="error banner" role="alert">Der Speicher dieses Browsers ist voll. Neue Einträge überleben kein Neuladen, bis sie synchronisiert sind.</p>}
+      <main className="page"><View /></main>
+      <nav className="tabs" aria-label="Bereiche">
+        {TABS.map(([t, label, Icon]) => (
+          <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => pick(t)}><Icon /><span>{label}</span></button>
+        ))}
+      </nav>
+      {settings && <Settings email={user?.email ?? null} sync={state} onSync={run} onClose={() => setSettings(false)} />}
+    </StoreCtx>
+  )
+}

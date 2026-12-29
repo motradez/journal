@@ -1,0 +1,192 @@
+import { useState } from 'react'
+import { byCategory, monthTx, PAYOUTS, total } from '../lib/calc'
+import { uid, useList, useRec, useStore } from '../lib/data'
+import { addMonths, fmtMonth, fmtMonthShort, fmtShort, monthOf, today } from '../lib/dates'
+import { eur, eur0, round2, signed } from '../lib/num'
+import { supabase } from '../lib/supabase'
+import type { Item, Payout, Tx } from '../lib/types'
+import { Plus } from '../ui/icons'
+import { Bar, Card, DeleteButton, Field, NumInput, Segmented, Sheet, Stepper } from '../ui/ui'
+
+const CATS: Record<Tx['type'], string[]> = {
+  expense: ['Wohnen', 'Lebensmittel', 'Transport', 'Versicherungen', 'Gesundheit', 'Abos', 'Trading-Kosten', 'Freizeit', 'Shopping', 'Steuern', 'Rücklagen', 'Sonstiges'],
+  income: ['Gehalt', 'Selbstständigkeit', 'Erstattung', 'Kapitalerträge', 'Sonstiges'],
+}
+type Budgets = Record<string, number>
+const NO_BUDGETS: Budgets = {}
+
+export function Finance() {
+  const txs = useList<Tx>('tx/')
+  const payouts = useList<Payout>('payout/')
+  const [budgets] = useRec<Budgets>('budgets', NO_BUDGETS)
+  const now = monthOf(today())
+  const [month, setMonth] = useState(now)
+  const [edit, setEdit] = useState<{ item?: Item<Tx> } | null>(null)
+  const [budget, setBudget] = useState(false)
+
+  const list = monthTx(txs, payouts, month).sort((a, b) => (a.data.date.slice(8) < b.data.date.slice(8) ? 1 : a.data.date.slice(8) > b.data.date.slice(8) ? -1 : b.data.at - a.data.at))
+  const income = total(list, 'income'), spent = total(list, 'expense')
+  const paid = byCategory(list, 'income').find((c) => c.category === PAYOUTS)?.amount ?? 0
+  const cats = byCategory(list, 'expense')
+  for (const c of Object.keys(budgets)) if (!cats.some((x) => x.category === c)) cats.push({ category: c, amount: 0 })
+  const six = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)).map((m) => {
+    const t = monthTx(txs, payouts, m)
+    return { m, income: total(t, 'income'), expense: total(t, 'expense') }
+  })
+  return (
+    <>
+      <Stepper title="Finanzen" sub={fmtMonth(month)} onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} onReset={month === now ? undefined : () => setMonth(now)} />
+      <div className="actions"><button className="btn primary" onClick={() => setEdit({})}><Plus />Buchung</button><button className="btn" onClick={() => setBudget(true)}>Budgets</button></div>
+      <div className="cols">
+        <div>
+          <Card className="hero">
+            <span className="muted">Bleibt übrig</span>
+            <strong className={income - spent < 0 ? 'loss' : ''}>{signed(round2(income - spent)).replace('+', '')}</strong>
+            <div className="split"><div><span>Einnahmen</span><b>{eur(income)}</b></div><div><span>Ausgaben</span><b>{eur(spent)}</b></div></div>
+          </Card>
+          {spent > 0 && (
+            <Card title="Trägt dich dein Trading?">
+              <p className="cover">Payouts decken <b>{Math.floor((paid / spent) * 100)} %</b> deiner Ausgaben{paid >= spent ? '.' : `. Es fehlen ${eur(round2(spent - paid))}.`}</p>
+              <Bar value={paid} max={spent} tone="gain" label="Ausgaben durch Payouts gedeckt" />
+            </Card>
+          )}
+          <Card title="Ausgaben nach Kategorie">
+            {!cats.length && <p className="empty">Noch keine Ausgaben in diesem Monat.</p>}
+            <ul className="cats">
+              {cats.map(({ category: c, amount }) => {
+                const b = budgets[c]
+                const over = b !== undefined && amount > b
+                return (
+                  <li key={c}>
+                    <div><span>{c}</span><b>{eur(amount)}</b></div>
+                    {b === undefined ? <small className="muted">{Math.round((amount / spent) * 100)} % deiner Ausgaben</small> : (
+                      <>
+                        <Bar value={amount} max={b} tone={over ? 'loss' : 'accent'} label={`${c}: Budget verbraucht`} />
+                        <small className={over ? 'loss' : 'muted'}>{over ? `${eur(round2(amount - b))} über Budget` : `${eur(round2(b - amount))} von ${eur(b)} frei`}</small>
+                      </>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </Card>
+        </div>
+        <div>
+          <Compare data={six} />
+          <Tips month={month} months={six.map((x) => x.m).filter((m) => monthTx(txs, payouts, m).length)} txs={txs} payouts={payouts} budgets={budgets} />
+          <Card title="Buchungen">
+            {!list.length && <p className="empty">Trage Einnahmen und Ausgaben ein. Miete und Abos kannst du monatlich wiederholen lassen.</p>}
+            <ul className="rows">
+              {list.map((t) => (
+                <li key={t.id}><button disabled={t.id.startsWith('payout/')} onClick={() => setEdit({ item: t })}>
+                  <span><b>{t.data.category}</b><span>{[t.data.monthly ? 'Monatlich' : fmtShort(t.data.date), t.data.note].filter(Boolean).join(' · ')}</span></span>
+                  <b className={t.data.type === 'income' ? 'gain' : ''}>{t.data.type === 'income' ? '+' : '−'}{eur(t.data.amount)}</b>
+                </button></li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+      {edit && <TxSheet item={edit.item} month={month} onClose={() => setEdit(null)} />}
+      {budget && <BudgetSheet onClose={() => setBudget(false)} />}
+    </>
+  )
+}
+
+function Compare({ data }: { data: { m: string; income: number; expense: number }[] }) {
+  const [sel, setSel] = useState(5)
+  const max = Math.max(1, ...data.flatMap((d) => [d.income, d.expense]))
+  const s = data[sel]
+  return (
+    <Card title="Letzte 6 Monate">
+      <div className="cmp" role="group" aria-label="Monat wählen">
+        {data.map((d, i) => (
+          <button key={d.m} aria-pressed={i === sel} aria-label={`${fmtMonth(d.m)}: Einnahmen ${eur(d.income)}, Ausgaben ${eur(d.expense)}`} onClick={() => setSel(i)} onPointerEnter={() => setSel(i)}>
+            <span><i className="in" style={{ height: `${(d.income / max) * 100}%` }} /><i className="out" style={{ height: `${(d.expense / max) * 100}%` }} /></span>
+            <em>{fmtMonthShort(d.m).replace('.', '')}</em>
+          </button>
+        ))}
+      </div>
+      <div className="legend"><span><i className="in" />Einnahmen {eur0(s.income)}</span><span><i className="out" />Ausgaben {eur0(s.expense)}</span></div>
+    </Card>
+  )
+}
+
+type TipSet = { summary: string; tips: { title: string; detail: string; monthly_saving_eur: number }[]; at: string }
+
+function Tips({ month, months, txs, payouts, budgets }: { month: string; months: string[]; txs: Item<Tx>[]; payouts: Item<Payout>[]; budgets: Budgets }) {
+  const [saved, save] = useRec<TipSet | null>(`tips/${month}`, null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const ask = async () => {
+    setBusy(true)
+    setErr('')
+    // Nur Summen je Kategorie. Notizen und einzelne Buchungen bleiben hier.
+    const sums = (t: Item<Tx>[], type: Tx['type']) => Object.fromEntries(byCategory(t, type).map((c) => [c.category, c.amount]))
+    const body = { months: months.map((m) => { const t = monthTx(txs, payouts, m); return { month: m, income: sums(t, 'income'), expenses: sums(t, 'expense') } }), budgets }
+    const { data, error } = await supabase!.functions.invoke('finance-tips', { body })
+    if (error || !data?.tips) {
+      const info = await (error?.context as Response | undefined)?.json?.().catch(() => null)
+      setErr(info?.error ?? 'Die Tipps sind gerade nicht erreichbar. Prüfe, ob die Funktion „finance-tips“ in Supabase eingerichtet ist.')
+    } else save({ ...data, at: today() })
+    setBusy(false)
+  }
+  return (
+    <Card title="Spartipps von der KI">
+      {saved && (
+        <div className="tips">
+          <p>{saved.summary}</p>
+          <ol>{saved.tips.map((t) => <li key={t.title}><b>{t.title}</b><p>{t.detail}</p>{t.monthly_saving_eur > 0 && <small>etwa {eur0(t.monthly_saving_eur)} im Monat</small>}</li>)}</ol>
+          <small className="muted">Stand {fmtShort(saved.at)}. Vorschläge einer KI, keine Finanzberatung.</small>
+        </div>
+      )}
+      {!saved && <p className="empty">{!supabase ? 'Verfügbar, sobald Supabase und ein Claude-API-Schlüssel eingerichtet sind.' : months.length ? 'Gesendet werden nur die Summen je Kategorie, keine Notizen und keine einzelnen Buchungen.' : 'Trage zuerst ein paar Buchungen ein.'}</p>}
+      {err && <p className="error" role="alert">{err}</p>}
+      {supabase && <button className="btn" disabled={busy || !months.length} onClick={() => void ask()}>{busy ? 'Schaut sich deine Zahlen an …' : saved ? 'Neue Tipps holen' : 'Tipps holen'}</button>}
+    </Card>
+  )
+}
+
+function TxSheet({ item, month, onClose }: { item?: Item<Tx>; month: string; onClose: () => void }) {
+  const store = useStore()
+  const t = item?.data
+  const [type, setType] = useState<Tx['type']>(t?.type ?? 'expense')
+  const [category, setCategory] = useState(t?.category ?? '')
+  const [amount, setAmount] = useState<number | null>(t?.amount ?? null)
+  const [note, setNote] = useState(t?.note ?? '')
+  const [monthly, setMonthly] = useState(t?.monthly ?? false)
+  const [date, setDate] = useState(t?.date ?? (month === monthOf(today()) ? today() : `${month}-01`))
+  const ok = amount !== null && amount > 0 && !!category && !!date
+  return (
+    <Sheet title={item ? 'Buchung bearbeiten' : 'Neue Buchung'} onClose={onClose}>
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        store.set(item?.id ?? `tx/${uid()}`, { type, category, amount: round2(amount), note: note.trim(), monthly, date, until: monthly ? (t?.until ?? null) : null, at: t?.at ?? Date.now() } satisfies Tx)
+        onClose()
+      }}>
+        <Segmented label="Art" value={type} onChange={(v) => { setType(v); setCategory('') }} options={[['expense', 'Ausgabe'], ['income', 'Einnahme']]} />
+        <Field label="Betrag"><NumInput data-autofocus value={amount} suffix="€" placeholder="0" onChange={setAmount} /></Field>
+        <div className="field"><span>Kategorie</span><div className="chips">{CATS[type].map((c) => <button type="button" key={c} className="chip" aria-pressed={c === category} onClick={() => setCategory(c)}>{c}</button>)}</div></div>
+        <Field label="Notiz"><input value={note} placeholder="Optional" onChange={(e) => setNote(e.target.value)} /></Field>
+        <Field label={monthly ? 'Beginnt am' : 'Datum'}><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <label className="row switch"><span>Jeden Monat wiederholen</span><input type="checkbox" role="switch" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} /></label>
+        <button className="btn primary" disabled={!ok}>Speichern</button>
+        {item && t!.monthly && month > monthOf(t!.date) && <button type="button" className="btn" onClick={() => { store.set(item.id, { ...t!, until: addMonths(month, -1) }); onClose() }}>Ab {fmtMonth(month)} beenden</button>}
+        {item && <DeleteButton onDelete={() => { store.remove(item.id); onClose() }}>{t!.monthly ? 'In allen Monaten löschen' : 'Löschen'}</DeleteButton>}
+      </form>
+    </Sheet>
+  )
+}
+
+function BudgetSheet({ onClose }: { onClose: () => void }) {
+  const [budgets, set] = useRec<Budgets>('budgets', NO_BUDGETS)
+  return (
+    <Sheet title="Monatsbudgets" onClose={onClose}>
+      <p className="note">Lass ein Feld leer, wenn du dafür kein Limit brauchst.</p>
+      {CATS.expense.map((c) => (
+        <label key={c} className="row"><span>{c}</span><NumInput value={budgets[c] ?? null} suffix="€" placeholder="–" onChange={(n) => { const next = { ...budgets }; if (n !== null && n > 0) next[c] = n; else delete next[c]; set(next) }} /></label>
+      ))}
+    </Sheet>
+  )
+}
