@@ -128,6 +128,16 @@ export function NumInput({ value, onChange, suffix, ...rest }: { value: number |
   )
 }
 
+export function PasswordInput(props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [show, setShow] = useState(false)
+  return (
+    <span className="num">
+      <input {...props} type={show ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <button type="button" className="link" onClick={() => setShow(!show)}>{show ? 'Verbergen' : 'Anzeigen'}</button>
+    </span>
+  )
+}
+
 export function Area({ value, onChange, ...rest }: { value: string; onChange: (s: string) => void } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'>) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const fit = () => {

@@ -340,7 +340,8 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 .login { min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem }
 .login form { width: 100%; max-width: 22rem; display: grid; gap: 1rem }
 .login h1 { font-size: 2rem; font-weight: 700; letter-spacing: -.025em; margin-bottom: .5rem }
-.login .field > input { background: var(--card) }
+.num .link { flex: none; margin: 0; padding: .5rem 0; font-size: .875rem }
+.login .field > input, .login .num { background: var(--card) }
 .login-links { display: flex; justify-content: space-between; color: var(--accent); font-size: .9375rem }
 .login-links button { padding: .5rem 0 }
 

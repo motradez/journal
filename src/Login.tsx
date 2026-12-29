@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { Field } from './ui/ui'
+import { Field, PasswordInput } from './ui/ui'
 
 type Mode = 'in' | 'up' | 'forgot' | 'new'
 
-const german = (m: string) =>
+export const german = (m: string) =>
   /invalid login/i.test(m) ? 'E-Mail oder Passwort stimmt nicht.'
   : /not confirmed/i.test(m) ? 'Bitte bestätige zuerst den Link in deiner E-Mail.'
   : /already registered/i.test(m) ? 'Für diese E-Mail gibt es schon ein Konto. Melde dich an.'
@@ -58,7 +58,7 @@ export function Login({ recovery, onDone }: { recovery?: boolean; onDone?: () =>
       <form onSubmit={submit}>
         <h1>{title}</h1>
         {mode !== 'new' && <Field label="E-Mail"><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>}
-        {mode !== 'forgot' && <Field label="Passwort"><input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={mode === 'in' ? undefined : 8} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>}
+        {mode !== 'forgot' && <Field label="Passwort"><PasswordInput autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={mode === 'in' ? undefined : 8} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>}
         {err && <p className="error" role="alert">{err}</p>}
         {msg && <p className="note" role="status">{msg}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Einen Moment …' : action}</button>

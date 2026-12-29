@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useStore } from './lib/data'
 import { today } from './lib/dates'
 import { supabase } from './lib/supabase'
 import type { SyncState } from './lib/sync'
-import { Sheet } from './ui/ui'
+import { german } from './Login'
+import { Field, PasswordInput, Sheet } from './ui/ui'
 
 export function Settings({ email, sync, onSync, onClose }: { email: string | null; sync: SyncState; onSync: () => Promise<void>; onClose: () => void }) {
   const store = useStore()
@@ -31,6 +32,7 @@ export function Settings({ email, sync, onSync, onClose }: { email: string | nul
           <div className="row"><span>Konto</span><span className="muted ellipsis">{email ?? '–'}</span></div>
           <div className="row"><span>Synchronisierung</span><span className="muted">{sync === 'error' ? 'Keine Verbindung' : sync === 'busy' ? 'Läuft …' : open ? `${open} offen` : 'Aktuell'}</span></div>
           <button className="btn" onClick={() => void onSync()}>Jetzt synchronisieren</button>
+          <ChangePassword email={email} />
         </>
       ) : (
         <p className="note">Noch keine Datenbank verbunden. Deine Einträge liegen nur in diesem Browser. Sobald Supabase eingerichtet ist und du dich anmeldest, werden sie übernommen.</p>
@@ -39,5 +41,38 @@ export function Settings({ email, sync, onSync, onClose }: { email: string | nul
       {supabase && warn && <p className="error" role="alert">{open} Einträge sind noch nicht gesichert und gehen beim Abmelden verloren.</p>}
       {supabase && <button className="btn danger" onClick={() => void signOut()}>{warn ? 'Trotzdem abmelden' : 'Abmelden'}</button>}
     </Sheet>
+  )
+}
+
+function ChangePassword({ email }: { email: string | null }) {
+  const [open, setOpen] = useState(false)
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [ok, setOk] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setErr('')
+    const { error } = await supabase!.auth.updateUser({ password: pw }).catch((x: Error) => ({ error: x }))
+    setBusy(false)
+    if (error) return setErr(german(error.message))
+    setPw('')
+    setOpen(false)
+    setOk(true)
+  }
+  if (!open) return (
+    <>
+      {ok && <p className="note" role="status">Dein neues Passwort ist gespeichert. Es gilt ab sofort auf allen Geräten.</p>}
+      <button className="btn" onClick={() => { setOk(false); setOpen(true) }}>Passwort ändern</button>
+    </>
+  )
+  return (
+    <form onSubmit={submit}>
+      <input type="email" autoComplete="username" value={email ?? ''} readOnly hidden />
+      <Field label="Neues Passwort, mindestens 8 Zeichen"><PasswordInput autoFocus autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+      {err && <p className="error" role="alert">{err}</p>}
+      <button className="btn primary" disabled={busy || pw.length < 8}>{busy ? 'Einen Moment …' : 'Neues Passwort speichern'}</button>
+    </form>
   )
 }
