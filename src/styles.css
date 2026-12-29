@@ -61,6 +61,8 @@
 }
 *, ::before, ::after { box-sizing: border-box }
 html { scrollbar-gutter: stable }
+/* Beim Wechseln gleitet der Inhalt seitlich herein, das darf die Seite nicht verbreitern. */
+#root { overflow-x: clip }
 html:has(dialog[open]) { overflow: hidden }
 body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; hyphens: auto; -webkit-hyphens: auto }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; font-weight: inherit }
@@ -127,6 +129,11 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .card-head h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em }
 .link { color: var(--accent); font-weight: 500; padding: .5rem; margin: -.5rem }
 
+/* iOS legt ab Version 26 eine Unschärfe über den oberen Rand installierter Web-Apps.
+   Sie entfällt nur, wenn dort ein fester, deckender Streifen in voller Breite liegt, höher als 10px.
+   Endet knapp über dem Inhalt. Regeln: github.com/rexdotsh/ios-pwa-top-blur */
+.top-edge { display: none }
+@media (pointer: coarse) { .top-edge { display: block; position: fixed; z-index: 4; inset: 0 0 auto; height: calc(env(safe-area-inset-top) + .75rem); background-color: var(--bg); pointer-events: none } }
 .tabs { position: fixed; z-index: 5; inset: auto 0 0; display: flex; padding: .375rem max(.5rem, calc(50vw - 13rem)) calc(env(safe-area-inset-bottom) + .375rem); border-top: 1px solid var(--line); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%) }
 .tabs-thumb { position: absolute; left: max(.5rem, calc(50vw - 13rem)); width: calc((100% - 2 * max(.5rem, 50vw - 13rem)) / 4); top: .375rem; bottom: calc(env(safe-area-inset-bottom) + .375rem); transition: transform .5s var(--bounce) }
 .tabs-thumb::before { content: ''; position: absolute; inset: 0 .5rem; border-radius: .875rem; background: var(--accent-soft) }
