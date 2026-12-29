@@ -94,12 +94,15 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .stepper { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1.125rem }
 .stepper h1 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025em }
 .stepper p { color: var(--ink-2); margin-top: .125rem }
-.stepper.day { margin: 1.75rem 0 1.5rem }
+.stepper.day { margin: 1rem 0 1.125rem }
 .stepper.day h1 { font-size: 2.75rem; letter-spacing: -.035em; margin-bottom: .625rem }
 .stepper.day > div:first-child { min-width: 0 }
 .stepper.day .stepper-btns { flex-wrap: wrap }
 .stepper.day .round, .stepper.day .pill { height: 2.25rem }
 .stepper.day .round { width: 2.25rem }
+/* Größere Tippfläche, ohne größer auszusehen */
+.stepper.day .round::after, .stepper.day .pill::after { content: ''; position: absolute; inset: -.3125rem -.1875rem }
+.stepper.day .pill { position: relative }
 .stepper.day .stepper-btns { gap: .375rem }
 .stepper.day .pill { padding: 0 .625rem; font-size: .875rem }
 .stepper.day p { margin: 0; min-width: 6.5rem; font-size: .9375rem; text-align: center; white-space: nowrap }
@@ -420,6 +423,30 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
   .sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.75rem }
   .grip { display: none }
   .tall .sheet-in { height: 42rem }
+}
+/* Drei Spalten: der ganze Tag auf einen Blick, z. B. MacBook 13 Zoll */
+@media (min-width: 80rem) {
+  .page { max-width: 82rem; padding-bottom: 5.25rem }
+  button.gear { right: max(1rem, calc(50vw - 40rem)) }
+  .banner { max-width: 80rem }
+  .day-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem }
+  /* Datum und Ring stehen neben der Ansicht-Auswahl, das spart eine ganze Zeile. */
+  .view .stepper.day { margin: -4.25rem 3.5rem .875rem calc((100% - 6rem) / 3 + 3rem); min-height: 3.5rem; align-items: center }
+  .stepper.day > div:first-child { display: flex; align-items: center; gap: 1.25rem }
+  .stepper.day h1 { font-size: 2.25rem; margin: 0; white-space: nowrap }
+  .stepper.day .stepper-btns { flex-wrap: nowrap }
+  .stepper.day .ring { width: 3.5rem }
+  .stepper.day .ring strong { font-size: 1.0625rem }
+  .day-cols .card { padding: 1rem 0 }
+  .day-cols .card-head { margin-bottom: .5rem }
+  .day-cols .top-goals li { padding: .6875rem 0 }
+  .day-cols .moods button { padding: .5rem 0 }
+  .day-cols .wins li { padding: .4375rem 0 }
+  .day-cols .review { gap: .5rem }
+  .day-cols .review .card-head, .day-cols .screen .card-head { margin: 0 }
+  .day-cols .review label > span { margin-bottom: .25rem }
+  .day-cols .review textarea { padding-block: .5625rem }
+  .day-cols .tb-scroll { height: clamp(22rem, 100dvh - 20rem, 46rem) }
 }
 @media (max-width: 24rem) { .screen { flex-wrap: wrap } }
 @media (prefers-reduced-motion: reduce) {

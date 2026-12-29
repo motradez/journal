@@ -38,12 +38,13 @@ export function Timebox({ date, ideas }: { date: string; ideas: string[] }) {
               {s % 2 === 0 && <span>{clock(s)}</span>}
             </button>
           ))}
+          {/* Vor den Blöcken, damit die Linie keinen Titel durchstreicht */}
+          {isToday && <i className="now" style={{ top: pos }} />}
           {blocks.map((b) => (
             <button key={b.id} className={`block ${b.len === 1 ? 'short' : ''}`} style={{ top: b.start * ROW + 1, height: b.len * ROW - 2 }} onClick={() => setEdit(b)}>
               <b>{b.title}</b><span>{clock(b.start)}–{clock(b.start + b.len)}</span>
             </button>
           ))}
-          {isToday && <i className="now" style={{ top: pos }} />}
         </div>
       </div>
       <AnimatePresence>
