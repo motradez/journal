@@ -10,7 +10,7 @@ import { Food } from './tabs/Food'
 import { Journal } from './tabs/Journal'
 import { Trading } from './tabs/Trading'
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import { Slide, usePointerPlay } from './ui/motion'
+import { Slide } from './ui/motion'
 import { UndoToast } from './ui/undo'
 import { FinanceIcon, FoodIcon, Gear, JournalIcon, TradeIcon } from './ui/icons'
 
@@ -68,7 +68,6 @@ function Main({ user }: { user: User | null }) {
   const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
   const [settings, setSettings] = useState(false)
   const sync = useRef<Sync | null>(null)
-  usePointerPlay()
   const run = useCallback(async () => sync.current?.run(), [])
 
   useEffect(() => {

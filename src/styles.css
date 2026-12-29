@@ -103,7 +103,7 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .stepper.day .ring circle { stroke-width: 17 }
 .stepper.day .ring strong { font-size: 1.375rem }
 .stepper-btns { display: flex; gap: .5rem; align-items: center }
-.round { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--fill); flex: none; transition: transform .45s var(--bounce), translate .45s var(--bounce), background .15s }
+.round { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--fill); flex: none; transition: transform .45s var(--bounce), background .15s }
 .round svg { width: 1.25rem; height: 1.25rem }
 .round.accent { background: var(--accent-soft); color: var(--accent) }
 .round:disabled { opacity: .4 }
@@ -128,7 +128,7 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 .seg button { position: relative; min-height: 2.125rem; font-size: .9375rem; font-weight: 500; border-radius: .5625rem }
 .seg button[aria-pressed=true] { font-weight: 600 }
 .seg-thumb { position: absolute; inset: .1875rem auto .1875rem .1875rem; width: calc((100% - .375rem) / var(--n)); border-radius: .5625rem; background: var(--thumb); box-shadow: 0 1px 4px rgb(0 0 0 / .14); transform: translateX(calc(100% * var(--i))); transition: transform .45s var(--bounce) }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2.875rem; padding: 0 1.125rem; border-radius: .9375rem; background: var(--fill); font-weight: 600; transition: transform .45s var(--bounce), translate .45s var(--bounce), opacity .15s }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2.875rem; padding: 0 1.125rem; border-radius: .9375rem; background: var(--fill); font-weight: 600; transition: transform .45s var(--bounce), opacity .15s }
 .btn svg { width: 1.125rem; height: 1.125rem; stroke-width: 2.2 }
 .btn.primary { background: var(--accent); color: var(--on-accent) }
 .btn.danger { background: none; color: var(--loss-ink) }
