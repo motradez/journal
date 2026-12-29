@@ -25,7 +25,19 @@ export function Card({ title, action, children, className = '' }: { title?: stri
   )
 }
 
-export function Stepper({ title, sub, onPrev, onNext, onReset }: { title: string; sub?: string; onPrev: () => void; onNext: () => void; onReset?: () => void }) {
+export function Stepper({ title, sub, onPrev, onNext, onReset, ring }: { title: string; sub?: string; onPrev: () => void; onNext: () => void; onReset?: () => void; ring?: ReactNode }) {
+  const prev = <button className="round" aria-label="Zurück" onClick={onPrev}><Left /></button>
+  const next = <button className="round" aria-label="Weiter" onClick={onNext}><Right /></button>
+  const reset = onReset && <button className="pill" onClick={onReset}>Heute</button>
+  if (ring) return (
+    <div className="stepper day">
+      <div>
+        <h1>{title}</h1>
+        <div className="stepper-btns">{prev}<p>{sub}</p>{next}{reset}</div>
+      </div>
+      {ring}
+    </div>
+  )
   return (
     <div className="stepper">
       <div>
@@ -33,9 +45,7 @@ export function Stepper({ title, sub, onPrev, onNext, onReset }: { title: string
         {sub && <p>{sub}</p>}
       </div>
       <div className="stepper-btns">
-        {onReset && <button className="pill" onClick={onReset}>Heute</button>}
-        <button className="round" aria-label="Zurück" onClick={onPrev}><Left /></button>
-        <button className="round" aria-label="Weiter" onClick={onNext}><Right /></button>
+        {reset}{prev}{next}
       </div>
     </div>
   )

@@ -4,7 +4,7 @@ import { uid, useList, useRec } from '../lib/data'
 import { addDays, fmtDay, relDay, today, weekOf } from '../lib/dates'
 import type { DayGoal, Goal, Todo } from '../lib/types'
 import { Close, Face, Plus } from '../ui/icons'
-import { Area, Card, NumInput, Segmented, Stepper, Tick } from '../ui/ui'
+import { Area, Card, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
 import { Goals } from './Goals'
 import { Timebox } from './Timebox'
 import { YearView } from './YearView'
@@ -28,9 +28,11 @@ function Day({ date, setDate }: { date: string; setDate: (d: string) => void }) 
   const [goals, setGoals] = useRec<DayGoal[]>(`day/${date}/goals`, EMPTY)
   const [todos] = useRec<Todo[]>(`day/${date}/todos`, NONE)
   const rel = relDay(date)
+  const done = goals.filter((g) => g.done).length
   return (
     <>
-      <Stepper title={rel} sub={fmtDay(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} onReset={date === today() ? undefined : () => setDate(today())} />
+      <Stepper title={rel} sub={fmtDay(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} onReset={date === today() ? undefined : () => setDate(today())}
+        ring={<Ring value={done} max={3} label={`${done} von 3 Zielen geschafft`}><strong>{done}/3</strong></Ring>} />
       <div className="cols">
         <div>
           <TopGoals date={date} goals={goals} setGoals={setGoals} />

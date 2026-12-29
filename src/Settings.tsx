@@ -3,12 +3,14 @@ import { useStore } from './lib/data'
 import { today } from './lib/dates'
 import { supabase } from './lib/supabase'
 import type { SyncState } from './lib/sync'
+import { getTheme, setTheme, type Theme } from './lib/theme'
 import { german } from './Login'
-import { Field, PasswordInput, Sheet } from './ui/ui'
+import { Field, PasswordInput, Segmented, Sheet } from './ui/ui'
 
 export function Settings({ email, sync, onSync, onClose }: { email: string | null; sync: SyncState; onSync: () => Promise<void>; onClose: () => void }) {
   const store = useStore()
   const [warn, setWarn] = useState(false)
+  const [theme, setT] = useState(getTheme)
   const open = store.dirty().length
 
   const save = () => {
@@ -27,6 +29,7 @@ export function Settings({ email, sync, onSync, onClose }: { email: string | nul
   }
   return (
     <Sheet title="Einstellungen" onClose={onClose}>
+      <Segmented<Theme> label="Darstellung" value={theme} onChange={(t) => { setTheme(t); setT(t) }} options={[['light', 'Hell'], ['dark', 'Dunkel'], ['auto', 'Automatisch']]} />
       {supabase ? (
         <>
           <div className="row"><span>Konto</span><span className="muted ellipsis">{email ?? '–'}</span></div>

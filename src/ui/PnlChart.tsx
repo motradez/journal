@@ -32,7 +32,7 @@ export function PnlChart({ points }: { points: P[] }) {
   const last = pts.at(-1)!
   const cur = hover !== null && hover < pts.length ? hover : null
   return (
-    <div className="chart" ref={ref} style={{ height: H }}>
+    <div className={`chart ${last.total < 0 ? 'neg' : ''}`} ref={ref} style={{ height: H }}>
       {w > 0 && (
         <svg width={w} height={H} tabIndex={0} role="img" aria-label={`Summierter PnL, zuletzt ${signed(last.total)}`} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)} onKeyDown={key} onBlur={() => setHover(null)}>
           {t.map((v) => <g key={v}><line x1={AXIS} x2={w} y1={y(v)} y2={y(v)} className={v === 0 ? 'zero' : 'grid'} /><text x={AXIS - 8} y={y(v)} dy=".35em" textAnchor="end">{signedShort(v)}</text></g>)}
