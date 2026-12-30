@@ -1,4 +1,6 @@
 import { motion } from 'motion/react'
+import way from '../assets/berg.json'
+import berg from '../assets/berg.webp'
 import { addMonths, fmtMonth, monthOf } from '../lib/dates'
 import type { Goal, Item } from '../lib/types'
 import { Check, Plus } from '../ui/icons'
@@ -51,52 +53,49 @@ export function StageLine({ total, done }: { total: number; done: number }) {
   )
 }
 
-// Stützpunkte des Weges; der letzte ist der Gipfel.
-const WAY = [[34, 194], [92, 184], [170, 186], [246, 172], [252, 154], [196, 142], [136, 132], [140, 114], [196, 106], [226, 94], [216, 80], [182, 72], [184, 58], [200, 36]] as const
-
+// Der Weg, wie ihn models/goals.py im Bild des Berges sieht; der letzte Punkt ist der Gipfel.
 const TRAIL = (() => {
-  const pts: { x: number; y: number; at: number }[] = []
   let at = 0
-  for (let i = 0; i < WAY.length - 1; i++) {
-    const [a, b, c, d] = [WAY[Math.max(i - 1, 0)], WAY[i], WAY[i + 1], WAY[Math.min(i + 2, WAY.length - 1)]]
-    for (let k = i ? 1 : 0; k <= 16; k++) {
-      const t = k / 16
-      const cr = (n: 0 | 1) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3)
-      const x = cr(0), y = cr(1), p = pts.at(-1)
-      if (p) at += Math.hypot(x - p.x, y - p.y)
-      pts.push({ x, y, at })
-    }
-  }
+  const pts = way.map(([x, y], i) => ({ x, y, at: (at += i ? Math.hypot(x - way[i - 1][0], y - way[i - 1][1]) : 0) }))
   return pts.map((p) => ({ ...p, at: p.at / at }))
 })()
 const LINE = 'M' + TRAIL.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')
 
 /** Punkt auf dem Weg, 0 = Tal, 1 = Gipfel. */
-export const onTrail = (f: number) => TRAIL.find((p) => p.at >= Math.min(f, 1) - 1e-9) ?? TRAIL[TRAIL.length - 1]
+export function onTrail(f: number) {
+  const i = Math.max(1, TRAIL.findIndex((p) => p.at >= Math.min(f, 1) - 1e-9)), a = TRAIL[i - 1], b = TRAIL[i]
+  const t = Math.min(1, Math.max(0, (f - a.at) / (b.at - a.at)))
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+}
 
-/** Bergroute: jede Etappe ist ein Lager, die letzte liegt am Gipfel. */
+/** 3D-Berg: jede Etappe ist eine Kugel am Weg, die letzte liegt am Gipfel. Der geschaffte Weg leuchtet. */
 export function Route({ total, done, reached }: { total: number; done: number; reached: boolean }) {
   const top = reached || (total > 0 && done === total)
-  const r = total > 16 ? 3 : total > 9 ? 5 : 7
+  const r = total > 16 ? 3.5 : total > 9 ? 5 : 6.5
   return (
-    <svg className={`route ${top ? 'top' : ''}`} viewBox="0 0 340 210" role="img" aria-label={top ? 'Gipfel erreicht' : total ? `Bergroute: ${done} von ${total} Etappen geschafft` : 'Bergroute, noch ohne Etappen'}>
-      <path className="far" d="M0 210V140L46 96l34 30 34-44 40 46 60-30 44-40 36 38 46-26v140Z" />
-      <path className="peak" d="M8 210 100 122l22 6 78-94 58 74 16-2 62 104Z" />
-      <path className="snow" d="M200 34 170 70l11 6 9-7 10 9 11-9 12 5 6-4Z" />
-      <path className="trail" d={LINE} />
-      <motion.path className="gone" d={LINE} initial={{ pathLength: 0 }} animate={{ pathLength: top ? 1 : total ? done / total : 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} style={{ opacity: top || done ? 1 : 0 }} />
-      <path className="flag" d="M200 36V8l21 6.500-21 7" />
-      {Array.from({ length: total }, (_, i) => {
-        const p = onTrail((i + 1) / total)
-        return (
-          <g key={i} className={i < done ? 'camp on' : i === done && !reached ? 'camp next' : 'camp'} transform={`translate(${p.x} ${p.y})`}>
-            {i === done && !reached && <circle className="pulse" r={r + 4.5} />}
-            <circle r={r} />
-            {i < done && r > 3 && <path d="m-2.800.2 2 2.100 3.800-4.300" transform={`scale(${r / 7})`} />}
-          </g>
-        )
-      })}
-    </svg>
+    <div className={top ? 'route summit' : 'route'} role="img" aria-label={top ? 'Gipfel erreicht' : total ? `Bergroute: ${done} von ${total} Etappen geschafft` : 'Bergroute, noch ohne Etappen'}>
+      <img src={berg} alt="" width="1360" height="980" draggable={false} />
+      <svg viewBox="0 0 340 245" aria-hidden="true">
+        <defs>
+          <radialGradient id="orb-open" cx=".36" cy=".28" r=".85"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#dfe6e3" /><stop offset="1" stopColor="#8b9894" /></radialGradient>
+          <radialGradient id="orb-done" cx=".36" cy=".28" r=".85"><stop offset="0" stopColor="#d6ffec" /><stop offset=".45" stopColor="#4be3a4" /><stop offset="1" stopColor="#0f8f5e" /></radialGradient>
+        </defs>
+        {(['halo', 'gone', 'core'] as const).map((c) => (
+          <motion.path key={c} className={c} d={LINE} initial={{ pathLength: 0 }} animate={{ pathLength: top ? 1 : total ? done / total : 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} style={{ opacity: top || done ? 1 : 0 }} />
+        ))}
+        {Array.from({ length: total }, (_, i) => total - 1 - i).map((i) => {
+          const p = onTrail((i + 1) / total), on = i < done || reached, next = i === done && !reached
+          return (
+            <g key={i} className={on ? 'camp on' : next ? 'camp next' : 'camp'} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
+              <ellipse className="shade" cy=".5" rx={r * 0.9} ry={r * 0.36} />
+              {next && <ellipse className="pulse" cy=".5" rx={r * 1.75} ry={r * 0.7} />}
+              <circle cy={-r * 0.8} r={r} fill={on ? 'url(#orb-done)' : 'url(#orb-open)'} />
+              {on && r > 4 && <path d="m-2.800.2 2 2.100 3.800-4.300" transform={`translate(0 ${-r * 0.8}) scale(${r / 7})`} />}
+            </g>
+          )
+        })}
+      </svg>
+    </div>
   )
 }
 
@@ -110,7 +109,7 @@ export function GoalDetail({ goal, goals, onToggle, onAdd, onEdit, onClose }: { 
     : 'Alle Etappen geschafft. Hast du dein Ziel erreicht?'
   return (
     <Sheet title={goal.data.title} onClose={onClose}>
-      {/* Der Rahmen hält die Höhe; ein SVG allein schrumpft, sobald die Karte scrollt. */}
+      {/* Der Rahmen hält die Höhe; allein schrumpft das Bild, sobald die Karte scrollt. */}
       <div><Route total={all.length} done={done} reached={reached} /></div>
       <p className="route-say" aria-live="polite">{say}</p>
       {all.length > 0 && (

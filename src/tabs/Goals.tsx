@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import { childProgress } from '../lib/calc'
 import { uid, useList, useStore } from '../lib/data'
 import { addDays, addMonths, fmtMonth, fmtWeek, monthOf, monthsOfWeek, today, weekOf, weekStart } from '../lib/dates'
+import { guess, MODELS } from '../lib/models'
 import type { Goal, GoalLevel, Item } from '../lib/types'
 import { Left, Plus, Right } from '../ui/icons'
 import { AddIcon, Items, Li, Slide } from '../ui/motion'
@@ -158,6 +159,7 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
   const [parent, setParent] = useState(edit.goal.parent ?? '')
   const [period, setPeriod] = useState(edit.goal.period)
   const [area, setArea] = useState(edit.goal.area ?? '')
+  const [model, setModel] = useState(edit.goal.model)
   const { level } = edit.goal
   const from = areaOf({ ...edit.goal, area: '', parent: parent || null }, goals)
   // Eine Etappe aus dem Dezember davor gehört zu einem Ziel, das die Liste sonst nicht zeigt.
@@ -168,7 +170,7 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
   const months = [...new Set([...(year ? [`${+y - 1}-12`] : []), ...Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`), ...(dated(period) ? [period] : [])])].sort()
   // Ohne Jahresziel braucht jedes Monatsziel einen Monat, sonst wäre es nirgends zu sehen.
   const when = level !== 'month' || dated(period) ? period : year || nextPeriod(y, [], today())
-  const save = () => { if (title.trim()) onSave({ ...edit.goal, period: when, title: title.trim(), parent: parent || null, area }) }
+  const save = () => { if (title.trim()) onSave({ ...edit.goal, period: when, title: title.trim(), parent: parent || null, area, ...(level === 'year' && { model }) }) }
   return (
     <Sheet title={edit.id ? 'Ziel bearbeiten' : `Neues ${WORDS[level].one}`} onClose={onClose}>
       {edit.pick && <Segmented label="Art" value={how} onChange={setHow} options={[['new', 'Neu eintragen'], ['pick', 'Etappe wählen']]} />}
@@ -180,6 +182,7 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
           : <p className="note">Lege zuerst ein {level === 'month' ? 'Jahresziel' : 'Monatsziel'} an, dann kannst du dieses Ziel damit verknüpfen.</p>)}
         {level === 'month' && <Field label="Monat"><select value={when} onChange={(e) => setPeriod(e.target.value)}>{year && <option value={year}>{monthName(year)}</option>}{months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}</select></Field>}
         <Field label="Lebensbereich"><select value={area} onChange={(e) => setArea(e.target.value)}><option value="">{from ? `Wie das verknüpfte Ziel (${areaName(from)})` : 'Keiner'}</option>{AREAS.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select></Field>
+        {level === 'year' && <Field label="3D-Modell"><select value={model ?? 'auto'} onChange={(e) => setModel(e.target.value === 'auto' ? undefined : e.target.value)}><option value="auto">{`Passend zum Titel (${MODELS.find(([id]) => id === guess(title))?.[1] ?? 'keins gefunden'})`}</option><option value="">Keins</option>{MODELS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></Field>}
         <button className="btn primary" disabled={!title.trim()}>Speichern</button>
         {edit.id && <DeleteButton onDelete={onDelete} />}
       </form>

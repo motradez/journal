@@ -4,7 +4,8 @@ export type Todo = { id: string; text: string; done: boolean }
 export type Block = { id: string; start: number; len: number; title: string; done?: boolean }
 
 export type GoalLevel = 'year' | 'month' | 'week'
-export type Goal = { level: GoalLevel; period: string; title: string; done: boolean; parent: string | null; at: number; area?: string }
+/** model: 3D-Modell auf dem Vision Board; fehlt es, entscheidet der Titel, '' heißt keins */
+export type Goal = { level: GoalLevel; period: string; title: string; done: boolean; parent: string | null; at: number; area?: string; model?: string }
 
 /** days: Montag = 0; from: erster Tag, der zählt */
 export type Habit = { title: string; days: number[]; from: string; at: number }

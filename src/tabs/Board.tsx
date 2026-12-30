@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Goal, Item } from '../lib/types'
+import { modelOf } from '../lib/models'
+import { GoalIcon } from '../ui/icons'
 import { Items, Li, SPRING } from '../ui/motion'
 
 /** Verteilt die Fenster so, dass keine Lücke bleibt: das erste wird breiter, wenn es nicht aufgeht. */
@@ -8,7 +10,12 @@ export function layout(n: number, wide: boolean) {
   return { cols, first: n % cols ? cols - (n % cols) + 1 : 1 }
 }
 
-/** Vision Board: eine Glasfläche mit einem Fenster je Jahresziel. Die Lichtbühne bleibt leer, bis es ein Modell gibt. */
+function Model({ goal }: { goal: Goal }) {
+  const src = modelOf(goal)
+  return src ? <img key={src} src={src} alt="" width="960" height="768" draggable={false} /> : <GoalIcon />
+}
+
+/** Vision Board: eine Glasfläche mit einem Fenster je Jahresziel. Darin steht das 3D-Modell, ohne passendes eine Fahne. */
 export function Board({ goals, hint, caption, onOpen, onAdd }: { goals: Item<Goal>[]; hint: string; caption: (g: Item<Goal>) => ReactNode; onOpen: (g: Item<Goal>) => void; onAdd: () => void }) {
   const s = layout(goals.length, false), w = layout(goals.length, true)
   return (
@@ -22,7 +29,7 @@ export function Board({ goals, hint, caption, onOpen, onAdd }: { goals: Item<Goa
               {goals.map((g) => (
                 <Li key={g.id} className={g.data.done ? 'done' : ''} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={SPRING}>
                   {/* Der Titel darunter öffnet dasselbe, für Tastatur und Vorlesen reicht er. */}
-                  <button className="window" tabIndex={-1} aria-hidden="true" onClick={() => onOpen(g)} />
+                  <button className="window" tabIndex={-1} aria-hidden="true" onClick={() => onOpen(g)}><Model goal={g.data} /></button>
                   <div className="caption">{caption(g)}</div>
                 </Li>
               ))}

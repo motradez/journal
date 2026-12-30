@@ -1,9 +1,11 @@
+import { guess, MODELS, modelOf } from './models'
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth, monthsOfWeek, weekOf, weekStart } from './dates'
 import { parseNum, signed, signedShort } from './num'
 import { byCategory, childProgress, cumulative, doneCount, monthTx, nutrients, streak, ticks, total } from './calc'
 import { Store, type Row } from './store'
 import { Sync, type Remote } from './sync'
+import way from '../assets/berg.json'
 import type { Goal, Item, Trade, Tx } from './types'
 import { habitRun, isDue, monthCells, score } from './habits'
 import { areaOf } from './areas'
@@ -211,7 +213,10 @@ describe('Etappen', () => {
     expect(nextPeriod('2027', [step('d', '2027-05'), step('b', '2027')], '2027-01-01')).toBe('2027-06')
   })
   it('legt die letzte Etappe auf den Gipfel und steigt insgesamt an', () => {
-    expect(onTrail(1)).toMatchObject({ x: 200, y: 36 })
+    const [x, y] = way[way.length - 1]
+    expect(onTrail(1).x).toBeCloseTo(x)
+    expect(onTrail(1).y).toBeCloseTo(y)
+    expect(onTrail(0)).toEqual({ x: way[0][0], y: way[0][1] })
     expect(onTrail(0.5).y).toBeLessThan(onTrail(0).y)
   })
 })
@@ -255,5 +260,17 @@ describe('Lebensbereiche und Worte', () => {
     for (let i = 0; i < 400; i++) expect(thoughtOf(addDays('2026-12-01', i))).toBeTruthy()
     expect(thoughtOf('2027-01-01')).not.toBe(thoughtOf('2027-01-02'))
     for (let m = 1; m <= 12; m++) expect(quoteOf(`2027-${String(m).padStart(2, '0')}`)[1]).toBeTruthy()
+  })
+})
+
+describe('Modelle fürs Vision Board', () => {
+  it('erkennt das Modell am Titel', () => {
+    for (const [title, id] of [['70 kg wiegen', 'waage'], ['3x Gym pro Woche', 'hantel'], ['Erster Payout', 'dollar'], ['Pause vom Studium', 'auszeit'], ['PnL steigern', 'pnl'], ['5 Bücher lesen', 'buecher'], ['Neue Uhr', 'santos'], ['Mehr investieren', 'baum'], ['Etwas Neues lernen', 'wuerfel'], ['Ein KI Projekt', 'claude'], ['Follower gewinnen', 'tiktok'], ['Eigene Wohnung', 'zimmer']]) expect(guess(title)).toBe(id)
+    for (const title of ['Main Projekt', 'Marathon laufen', 'Neue Kopfhörer']) expect(guess(title)).toBeUndefined()
+  })
+  it('hat für jedes Modell ein Bild, und die eigene Wahl geht vor', () => {
+    for (const [id] of MODELS) expect(modelOf({ title: '', model: id })).toBeTruthy()
+    expect(modelOf({ title: 'Neue Uhr', model: '' })).toBeUndefined()
+    expect(modelOf({ title: 'Neue Uhr', model: 'waage' })).toContain('waage')
   })
 })
