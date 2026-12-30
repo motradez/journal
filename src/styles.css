@@ -379,6 +379,7 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 
 /* Gewohnheiten: Woche zum Abhaken, Monat als Streifen */
 .habits-day li { align-items: baseline }
+.habits-day li:last-child { border-bottom: 0; padding-bottom: 0 }
 .habits-day li b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere }
 .habits-day li .tick { align-self: flex-start }
 .habits-day li .muted { font-size: .8125rem; white-space: nowrap }
