@@ -1,4 +1,4 @@
-# Journal
+# ASCEND
 
 Private Web-App für Tagesplanung, Ziele, Trading, Finanzen und Ernährung. Synchron auf Handy und Computer.
 

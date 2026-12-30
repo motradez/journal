@@ -1,5 +1,5 @@
 {
-  "name": "Journal", "short_name": "Journal", "lang": "de", "start_url": "./", "scope": "./",
+  "name": "ASCEND", "short_name": "ASCEND", "lang": "de", "start_url": "./", "scope": "./",
   "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff",
   "icons": [
     { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },

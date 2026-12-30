@@ -3,6 +3,7 @@ import { useStore } from './lib/data'
 import { today } from './lib/dates'
 import { supabase } from './lib/supabase'
 import type { SyncState } from './lib/sync'
+import { playIntro } from './lib/intro'
 import { getTheme, setTheme, type Theme } from './lib/theme'
 import { german } from './Login'
 import { Field, PasswordInput, Segmented, Sheet } from './ui/ui'
@@ -40,6 +41,7 @@ export function Settings({ email, sync, onSync, onClose }: { email: string | nul
       ) : (
         <p className="note">Noch keine Datenbank verbunden. Deine Einträge liegen nur in diesem Browser. Sobald Supabase eingerichtet ist und du dich anmeldest, werden sie übernommen.</p>
       )}
+      <button className="btn" onClick={() => { onClose(); void playIntro() }}>Vorspann ansehen</button>
       <button className="btn" onClick={save}>Daten als Datei sichern</button>
       {supabase && warn && <p className="error" role="alert">{open === 1 ? 'Ein Eintrag ist' : `${open} Einträge sind`} noch nicht gesichert und {open === 1 ? 'geht' : 'gehen'} beim Abmelden verloren.</p>}
       {supabase && <button className="btn danger" onClick={() => void signOut()}>{warn ? 'Trotzdem abmelden' : 'Abmelden'}</button>}

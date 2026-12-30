@@ -11,17 +11,22 @@
         document.documentElement.dataset.theme = 'dark'
         document.querySelector('meta[name=theme-color]').content = '#111315'
       }
+      // Erstes Öffnen heute: gleich dunkel beginnen, der Vorspann folgt in src/lib/intro.ts
+      try {
+        if (!location.hash && localStorage.getItem('journal:intro') !== new Date().toDateString() && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.intro = ''
+      } catch (e) {}
     </script>
     <meta name="robots" content="noindex" />
-    <meta name="apple-mobile-web-app-title" content="Journal" />
+    <meta name="apple-mobile-web-app-title" content="ASCEND" />
     <link rel="icon" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>Journal</title>
+    <title>ASCEND</title>
   </head>
   <body>
     <div class="top-edge" aria-hidden="true"></div>
     <div class="top-blur" aria-hidden="true"></div>
+    <div class="intro" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
