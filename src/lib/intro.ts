@@ -92,7 +92,16 @@ async function stalled(ms: number, progress: () => number) {
   }
 }
 
-export async function playIntro() {
+/** Beim allerersten Öffnen gibt es den Service Worker noch nicht. Ohne das hier lüde der Vorspann beim zweiten Mal noch einmal. */
+async function keep(src: string, blob: Blob) {
+  if (!import.meta.env.PROD || !('caches' in window)) return
+  const cache = await caches.open('journal-1')
+  const url = new URL(src, location.href).href
+  if (!(await cache.match(url))) await cache.put(url, new Response(blob, { headers: { 'content-type': blob.type } }))
+}
+
+/** onStart: sobald das Bild läuft oder feststeht, dass keins kommt. */
+export async function playIntro(onStart?: () => void) {
   if (running) return
   running = true
   const box = document.querySelector<HTMLElement>('.intro')!
@@ -114,7 +123,8 @@ export async function playIntro() {
   const show = async () => {
     const upright = innerWidth / innerHeight < .8
     // Ohne Abbruch, damit er bei langsamem Netz wenigstens beim nächsten Mal da ist. Als Ganzes laden: Der Service Worker kann Teilabrufe, wie iOS sie für Videos macht, nicht aus dem Speicher bedienen.
-    const res = await fetch(upright ? phone : desk)
+    const src = upright ? phone : desk
+    const res = await fetch(src)
     if (!res.ok) throw new Error('Vorspann fehlt')
     const blob = await res.blob()
     if (signal.aborted) return
@@ -130,6 +140,7 @@ export async function playIntro() {
       video.poster = upright ? phoneStill : deskStill
       video.classList.add('on')
       box.dataset.tap = ''
+      onStart?.()
       // play() direkt im Tipp aufrufen, nur dann erlaubt iOS es.
       await new Promise<void>((done, fail) => {
         const start = () => { video.currentTime = .5; video.play().then(done, fail) }
@@ -140,6 +151,8 @@ export async function playIntro() {
       waiting = false
     }
     video.classList.add('on')
+    onStart?.()
+    void keep(src, blob).catch(() => {})
     // iOS hält das Video an, sobald die App in den Hintergrund geht.
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !video.ended) video.play().catch(() => {}) }, { signal })
     // Bleibt das Bild stehen, wartet niemand darauf.
@@ -162,6 +175,7 @@ export async function playIntro() {
     await visible()
     missed = await Promise.race([show(), slow(), skipped()]) !== true && !video.currentTime
   } catch { missed = true /* ohne Vorspann weiter */ }
+  onStart?.()
   root.dataset.intro = 'out'
   events.abort()
   // Am Ende ruhig ausblenden, beim Überspringen flott.
@@ -175,8 +189,9 @@ export async function playIntro() {
   running = false
 }
 
+/** Das Ergebnis meldet, wann der Vorspann läuft und die App nachladen darf. */
 export function watchIntro() {
-  if ('intro' in root.dataset) void playIntro()
+  const started = 'intro' in root.dataset ? new Promise<void>((done) => void playIntro(done)) : Promise.resolve()
   // Am iPhone liegt die App nach dem Schließen meist noch im Hintergrund: Die Rückkehr zählt als Öffnen, ein kurzer Blick in eine andere App oder einen anderen Tab nicht.
   const pause = matchMedia('(pointer: coarse)').matches ? 60_000 : 30 * 60_000
   let left = Date.now()
@@ -184,4 +199,5 @@ export function watchIntro() {
     if (document.hidden) left = Date.now()
     else if ((missed || Date.now() - left >= pause) && !location.hash && !calm() && !document.querySelector('dialog[open]')) void playIntro()
   })
+  return started
 }
