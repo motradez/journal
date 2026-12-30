@@ -167,9 +167,9 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 /* Am iPhone blendet lib/intro.ts Bild und Uhrfläche im selben Takt aus. */
 @media (pointer: coarse) { [data-intro=out] .intro { transform: none; transition: none } }
 @media (prefers-reduced-motion: reduce) { [data-intro=out] .intro { transform: none; transition: none } }
-.tabs { position: fixed; z-index: 5; inset: auto 0 0; display: flex; padding: .375rem max(.5rem, calc(50vw - 13rem)) calc(env(safe-area-inset-bottom) + .375rem); border-top: 1px solid var(--line); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%) }
-.tabs-thumb { position: absolute; left: max(.5rem, calc(50vw - 13rem)); width: calc((100% - 2 * max(.5rem, 50vw - 13rem)) / 4); top: .375rem; bottom: calc(env(safe-area-inset-bottom) + .375rem); transition: transform .5s var(--bounce) }
-.tabs-thumb::before { content: ''; position: absolute; inset: 0 .5rem; border-radius: .875rem; background: var(--accent-soft) }
+.tabs { --side: max(.5rem, 50vw - 15rem); position: fixed; z-index: 5; inset: auto 0 0; display: flex; padding: .375rem var(--side) calc(env(safe-area-inset-bottom) + .375rem); border-top: 1px solid var(--line); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%) }
+.tabs-thumb { position: absolute; left: var(--side); top: .375rem; bottom: calc(env(safe-area-inset-bottom) + .375rem); transition: transform .5s var(--bounce) }
+.tabs-thumb::before { content: ''; position: absolute; inset: 0 .25rem; border-radius: .875rem; background: var(--accent-soft) }
 .tabs button { position: relative; flex: 1; display: grid; justify-items: center; gap: .125rem; padding: .4375rem 0 .375rem; border-radius: .75rem; font-size: .6875rem; font-weight: 550; letter-spacing: .01em; color: var(--ink-2); transition: background .2s, color .2s, transform .1s ease-out }
 .tabs button:active { transform: scale(.95) }
 .tabs button[aria-current] { color: var(--accent) }

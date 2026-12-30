@@ -9,11 +9,12 @@ import { Settings } from './Settings'
 import { Finance } from './tabs/Finance'
 import { Food } from './tabs/Food'
 import { Journal } from './tabs/Journal'
+import { Plans } from './tabs/Plans'
 import { Trading } from './tabs/Trading'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Slide } from './ui/motion'
 import { UndoToast } from './ui/undo'
-import { FinanceIcon, FoodIcon, Gear, JournalIcon, TradeIcon } from './ui/icons'
+import { FinanceIcon, FoodIcon, Gear, GoalIcon, JournalIcon, TradeIcon } from './ui/icons'
 
 type User = { id: string; email: string | null }
 const USER_KEY = 'journal:user'
@@ -55,8 +56,9 @@ export function App() {
   return <Main key={user?.id ?? 'local'} user={supabase ? user : null} />
 }
 
-type Tab = 'journal' | 'trading' | 'finance' | 'food'
+type Tab = 'journal' | 'goals' | 'trading' | 'finance' | 'food'
 const TABS: [Tab, string, () => ReactNode][] = [
+  ['goals', 'Ziele', GoalIcon],
   ['journal', 'Journal', JournalIcon],
   ['trading', 'Trading', TradeIcon],
   ['finance', 'Finanzen', FinanceIcon],
@@ -116,7 +118,7 @@ function Main({ user }: { user: User | null }) {
     setTab(t)
     scrollTo(0, 0)
   }
-  const View = { journal: Journal, trading: Trading, finance: Finance, food: Food }[tab]
+  const View = { journal: Journal, goals: Plans, trading: Trading, finance: Finance, food: Food }[tab]
   const at = TABS.findIndex(([t]) => t === tab)
   return (
     <StoreCtx value={store}>
@@ -129,7 +131,7 @@ function Main({ user }: { user: User | null }) {
       <main className="page"><Slide k={at} className="view"><View key={day} /></Slide></main>
       <UndoToast />
       <nav className="tabs" aria-label="Bereiche">
-        <span className="tabs-thumb" style={{ transform: `translateX(${at * 100}%)` }} />
+        <span className="tabs-thumb" style={{ width: `calc((100% - 2 * var(--side)) / ${TABS.length})`, transform: `translateX(${at * 100}%)` }} />
         {TABS.map(([t, label, Icon]) => (
           <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => pick(t)}><Icon /><span>{label}</span></button>
         ))}

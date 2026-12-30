@@ -9,16 +9,15 @@ import { Close, Grip } from '../ui/icons'
 import { Card, Line, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
 import { AddIcon, Num, Slide, SPRING } from '../ui/motion'
 import { offerUndo } from '../ui/undo'
-import { Goals } from './Goals'
-import { HabitsOfDay, HabitsView } from './Habits'
+import { HabitsOfDay } from './Habits'
 import { MonthPage } from './Month'
 import { Duration, Mood, Numbered, Spread, Text, useWide } from './pages'
 import { Timebox } from './Timebox'
 import { WeekPage } from './Week'
 import { YearView } from './YearView'
 
-const VIEWS = [['day', 'Tag'], ['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr'], ['goals', 'Ziele'], ['habits', 'Habits']] satisfies [string, string][]
-type View = 'day' | 'week' | 'month' | 'year' | 'goals' | 'habits'
+const VIEWS = [['day', 'Tag'], ['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']] satisfies [string, string][]
+type View = 'day' | 'week' | 'month' | 'year'
 
 export function Journal() {
   const [view, setView] = useState<View>('day')
@@ -31,8 +30,6 @@ export function Journal() {
       {view === 'day' && <Day date={date} setDate={setDate} />}
       {view === 'week' && <WeekPage onOpen={openDay} />}
       {view === 'month' && <MonthPage onOpen={openDay} />}
-      {view === 'goals' && <Goals />}
-      {view === 'habits' && <HabitsView />}
       {view === 'year' && <YearView onOpen={openDay} />}
       </Slide>
     </>
