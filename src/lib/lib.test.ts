@@ -5,6 +5,9 @@ import { byCategory, childProgress, cumulative, doneCount, monthTx, nutrients, s
 import { Store, type Row } from './store'
 import { Sync, type Remote } from './sync'
 import type { Goal, Item, Trade, Tx } from './types'
+import { layout } from '../tabs/Board'
+import { startYear } from '../tabs/Goals'
+import { nextPeriod, onTrail, openSteps, stepsOf } from '../tabs/Milestones'
 
 class Mem implements Storage {
   m = new Map<string, string>()
@@ -161,4 +164,51 @@ describe('Speicher und Sync', () => {
 
 it('kürzt große Beträge für Kalender und Achse', () => {
   expect([0, 553.05, -3751.5, 9999, 10000, 124679.05, -50000, 999499, 1250000].map(signedShort)).toEqual(['0', '+553', '−3.752', '+9.999', '+10k', '+125k', '−50k', '+999k', '+1,3\u00a0Mio.'])
+})
+
+describe('Vision Board', () => {
+  it('füllt jede Reihe ohne Lücke', () => {
+    for (const wide of [true, false]) for (let n = 1; n <= 24; n++) {
+      const { cols, first } = layout(n, wide)
+      expect((n - 1 + first) % cols).toBe(0)
+      expect(first).toBeLessThanOrEqual(cols)
+    }
+  })
+  it('zeigt im Dezember das nächste Jahr, solange im laufenden nichts steht', () => {
+    const goal = (period: string) => ({ id: 'goal/a', data: { level: 'year' as const, period, title: 'x', done: false, parent: null, at: 0 } })
+    expect(startYear('2026-12-30', [])).toBe('2027')
+    expect(startYear('2026-12-30', [goal('2027')])).toBe('2027')
+    expect(startYear('2026-12-30', [goal('2026')])).toBe('2026')
+    expect(startYear('2027-03-01', [])).toBe('2027')
+  })
+})
+
+describe('Etappen', () => {
+  const step = (id: string, period: string, done = false, parent = 'goal/j', level: Goal['level'] = 'month'): Item<Goal> => ({ id, data: { level, period, title: id, done, parent, at: 0 } })
+  it('ordnet nach Monat und findet die nächste', () => {
+    const s = stepsOf('goal/j', [step('b', '2027-05'), step('a', '2027-02', true), step('x', '2027-01', false, 'goal/k'), step('c', '2027-07', true), step('w', '2027-W03', false, 'goal/j', 'week')])
+    expect(s.all.map((g) => g.id)).toEqual(['a', 'b', 'c'])
+    expect([s.done, s.next?.id]).toEqual([2, 'b'])
+  })
+  it('schlägt den nächsten Monat vor, ohne das Jahr zu verlassen', () => {
+    expect(nextPeriod('2027', [], '2026-12-30')).toBe('2027-01')
+    expect(nextPeriod('2027', [], '2027-04-10')).toBe('2027-04')
+    expect(nextPeriod('2027', [step('a', '2027-06')], '2027-04-10')).toBe('2027-07')
+    expect(nextPeriod('2027', [step('a', '2027-12')], '2027-04-10')).toBe('2027-12')
+    expect(nextPeriod('2026', [], '2027-04-10')).toBe('2026-12')
+  })
+  it('bietet offene Etappen für den Monat an, ohne Monat zuerst', () => {
+    const goal = (id: string, period: string, done = false): Item<Goal> => ({ id, data: { level: 'year', period, title: id, done, parent: null, at: 0 } })
+    const all = [goal('goal/j', '2027'), goal('goal/k', '2027', true), step('a', '2027-02'), step('b', '2027'), step('c', '2027-03', true), step('d', '2027-05'), step('e', '2027', false, 'goal/k')]
+    const ids = (m: string) => openSteps(m, all).flatMap((g) => g.steps.map((s) => s.id))
+    expect(ids('2027-05')).toEqual(['b', 'a'])
+    expect(ids('2026-12')).toEqual(['b', 'a', 'd'])
+    expect(ids('2026-11')).toEqual([])
+    expect(stepsOf('goal/j', all).all.map((g) => g.id)).toEqual(['a', 'c', 'd', 'b'])
+    expect(nextPeriod('2027', [step('d', '2027-05'), step('b', '2027')], '2027-01-01')).toBe('2027-06')
+  })
+  it('legt die letzte Etappe auf den Gipfel und steigt insgesamt an', () => {
+    expect(onTrail(1)).toMatchObject({ x: 200, y: 36 })
+    expect(onTrail(0.5).y).toBeLessThan(onTrail(0).y)
+  })
 })

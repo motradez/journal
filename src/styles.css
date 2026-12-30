@@ -264,8 +264,60 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 .goal-main { flex: 1; min-width: 0; display: grid; gap: .25rem; text-align: left; overflow-wrap: anywhere }
 .goal-main b { font-weight: 600 }
 .goal-main span { font-size: .8125rem; color: var(--ink-2) }
-.goals.year .goal-main b { font-size: 1.1875rem; letter-spacing: -.01em }
-.goals.year .tick { margin-top: .125rem }
+/* Vision Board: schmale Glasfläche mit Lichtkante; in jedem Fenster wartet eine Lichtbühne auf ihr Modell. */
+:root { --mat: #fff; --edge: #d9dedb; --stage: #f1f4f2; --beam: 16%; --halo: rgb(28 107 74 / .16) }
+:root[data-theme=dark] { --mat: #15181a; --edge: #32393a; --stage: #0c0e0f; --beam: 24%; --halo: rgb(93 202 165 / .14) }
+.frame { margin: .625rem .3125rem .3125rem; border: 1.5px solid transparent; border-radius: 1.75rem; background: linear-gradient(var(--mat), var(--mat)) padding-box, linear-gradient(135deg, var(--accent), var(--edge) 28%, var(--edge) 72%, var(--accent)) border-box; box-shadow: 0 0 0 .3125rem color-mix(in srgb, var(--fill) 70%, transparent), 0 18px 44px -18px var(--halo) }
+.mat { padding: .75rem }
+.windows { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1.25rem .75rem }
+.windows li:first-child { grid-column: span var(--first) }
+.window { position: relative; display: grid; place-items: center; width: 100%; height: 8.5rem; overflow: hidden; border-radius: 1.125rem; background: radial-gradient(70% 65% at 50% 100%, color-mix(in srgb, var(--accent) var(--beam), transparent), transparent), var(--stage); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent); transition: transform .45s var(--bounce) }
+.window:active { transform: scale(.98); transition-duration: .08s }
+.window::before, .window::after { content: ''; position: absolute; left: 50%; translate: -50% 0; width: min(52%, 11rem) }
+/* Lichtkegel über der Bühne */
+.window::before { bottom: calc(14% + .625rem); height: 58%; background: linear-gradient(to top, color-mix(in srgb, var(--accent) var(--beam), transparent), transparent 85%); clip-path: polygon(0 100%, 12% 0, 88% 0, 100% 100%) }
+.window::after { bottom: 14%; height: 1.25rem; border-radius: 50%; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--stage)); box-shadow: 0 0 0 .3125rem color-mix(in srgb, var(--accent) 10%, transparent), 0 0 1.125rem color-mix(in srgb, var(--accent) 45%, transparent) }
+.done .window::after { background: var(--accent) }
+.window.blank, .single .window { height: 15rem }
+.window.blank span { position: relative; z-index: 1; max-width: 15rem; padding: 0 1rem 3.5rem; color: var(--ink); font-weight: 600; text-align: center; text-wrap: balance }
+.caption { display: flex; align-items: flex-start; gap: .625rem; margin-top: .75rem; padding: 0 .25rem .25rem }
+.caption b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden }
+.goals.year .btn.add { margin-top: 1.25rem }
+.caption .goal-main { gap: .375rem }
+.goal-main .then { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+/* Etappenlinie */
+.stages { position: relative; display: flex; align-items: center; justify-content: space-between; max-width: 16rem; height: 1.125rem }
+.stages i { position: relative; flex: 1; height: var(--d) }
+.stages i:last-child, .stages i:first-child:last-child { flex: none; width: var(--d) }
+.stages i::before { content: ''; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; background: color-mix(in srgb, var(--ink-2) 38%, transparent) }
+.stages i::after { content: ''; position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); border-radius: 50%; background: var(--mat); box-shadow: inset 0 0 0 1.5px var(--ink-2); transition: background .3s, box-shadow .3s }
+.stages .on::after { background: var(--accent); box-shadow: none }
+.stages .on:has(+ .on)::before { background: var(--accent) }
+.stages .next::after { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) }
+/* Bergroute */
+.route { display: block; width: 100%; border-radius: 1.125rem; background: var(--fill) }
+.route path { fill: none; stroke-linecap: round; stroke-linejoin: round }
+.route .far { fill: color-mix(in srgb, var(--accent) 9%, var(--fill)) }
+.route .peak { fill: color-mix(in srgb, var(--accent) 24%, var(--fill)) }
+.route .snow { fill: color-mix(in srgb, #fff 78%, var(--fill)) }
+[data-theme=dark] .route .snow { fill: color-mix(in srgb, #fff 34%, var(--fill)) }
+.route .trail { stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 2; stroke-dasharray: 1 6 }
+.route .gone { stroke: var(--accent); stroke-width: 3.5 }
+.route .flag { stroke: var(--ink-2); stroke-width: 2; transition: fill .4s .5s, stroke .4s .5s }
+.route.top .flag { stroke: var(--accent); fill: var(--accent) }
+.camp circle { fill: var(--sheet); stroke: var(--ink-2); stroke-width: 1.75; transition: fill .3s, stroke .3s }
+.camp.on circle { fill: var(--accent); stroke: var(--accent) }
+.camp.next circle { stroke: var(--accent); stroke-width: 2.25 }
+.camp .pulse { fill: none; stroke-width: 1.5; opacity: .45; animation: camp 1.6s var(--spring) 2 }
+.camp path { stroke: var(--on-accent); stroke-width: 1.8 }
+@keyframes camp { from { transform: scale(.7); opacity: 0 } }
+.route-say { text-align: center; font-weight: 600; text-wrap: balance }
+.steps li:last-child { border-bottom: 0 }
+.steps em { font-style: normal; font-weight: 600; color: var(--accent) }
+.picker { display: grid; gap: 1rem }
+.picker h3 { font-size: .875rem; color: var(--ink-2) }
+.picker .rows svg { width: 1.25rem; height: 1.25rem; color: var(--accent) }
+.btn.plain { background: none; color: var(--ink-2) }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-bottom: 1.125rem }
 .stats b { display: block; font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em }
@@ -457,7 +509,13 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
 
 @media (min-width: 56rem) {
   .cols { grid-template-columns: 1fr 1fr; gap: 3.5rem }
-  .ladder { grid-template-columns: repeat(3, 1fr); gap: 3rem }
+  .ladder { grid-template-columns: repeat(2, 1fr); gap: 1.5rem 3rem }
+  .ladder .year { grid-column: 1 / -1 }
+  .mat { padding: 1.125rem }
+  .windows { grid-template-columns: repeat(var(--cols-w), minmax(0, 1fr)); gap: 1.5rem 1.125rem }
+  .windows li:first-child { grid-column: span var(--first-w) }
+  .window { height: 12rem }
+  .window.blank, .single .window { height: 20rem }
   .tb-scroll { height: 34rem }
   .actions .btn { flex: none; min-width: 9rem }
   .sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.75rem }
