@@ -5,6 +5,9 @@ import { byCategory, childProgress, cumulative, doneCount, monthTx, nutrients, s
 import { Store, type Row } from './store'
 import { Sync, type Remote } from './sync'
 import type { Goal, Item, Trade, Tx } from './types'
+import { habitRun, isDue, monthCells, score } from './habits'
+import { areaOf } from './areas'
+import { quoteOf, thoughtOf } from './words'
 import { layout } from '../tabs/Board'
 import { startYear } from '../tabs/Goals'
 import { nextPeriod, onTrail, openSteps, stepsOf } from '../tabs/Milestones'
@@ -210,5 +213,47 @@ describe('Etappen', () => {
   it('legt die letzte Etappe auf den Gipfel und steigt insgesamt an', () => {
     expect(onTrail(1)).toMatchObject({ x: 200, y: 36 })
     expect(onTrail(0.5).y).toBeLessThan(onTrail(0).y)
+  })
+})
+
+describe('Gewohnheiten', () => {
+  const h = (days: number[], from = '2027-01-01') => ({ id: 'habit/a', data: { title: 'Lesen', days, from, at: 0 } })
+  const all = [0, 1, 2, 3, 4, 5, 6]
+  const on = (...d: string[]) => new Set(d.map((x) => `check/2027-01-${x}/a`))
+  it('zählt Tage vor dem Start und freie Wochentage nicht', () => {
+    expect(isDue(h(all).data, '2026-12-31')).toBe(false)
+    expect(isDue(h([0]).data, '2027-01-04')).toBe(true)
+    expect(isDue(h([0]).data, '2027-01-05')).toBe(false)
+  })
+  it('heute offen unterbricht die Serie nicht, ein verpasster Tag schon', () => {
+    expect(habitRun(h(all), on('03', '04', '05'), '2027-01-06')).toBe(3)
+    expect(habitRun(h(all), on('03', '05', '06'), '2027-01-06')).toBe(2)
+    expect(habitRun(h(all), on(), '2027-01-06')).toBe(0)
+  })
+  it('überspringt freie Tage in der Serie', () => {
+    expect(habitRun(h([0, 2]), on('04', '06', '11'), '2027-01-12')).toBe(3)
+  })
+  it('wertet den Monat ohne Zukunft und ohne offenen heutigen Tag', () => {
+    const cells = monthCells(h(all, '2027-01-03'), '2027-01', on('03', '05'), '2027-01-06')
+    expect(cells).toHaveLength(31)
+    expect(cells.slice(1, 7).map((c) => c.state)).toEqual(['off', 'done', 'missed', 'done', 'open', 'open'])
+    expect(score(cells)).toEqual({ done: 2, due: 3 })
+  })
+})
+
+describe('Lebensbereiche und Worte', () => {
+  const g = (id: string, parent: string | null, area?: string): Item<Goal> => ({ id, data: { level: 'month', period: '2027-01', title: id, done: false, parent, at: 0, area } })
+  it('übernimmt den Bereich vom verknüpften Ziel, der eigene geht vor', () => {
+    const all = [g('y', null, 'money'), g('m', 'y'), g('w', 'm'), g('own', 'm', 'sport'), g('x', 'weg')]
+    expect(all.map((x) => areaOf(x.data, all))).toEqual(['money', 'money', 'money', 'sport', ''])
+  })
+  it('bleibt bei einem Kreis nicht hängen', () => {
+    const all = [g('a', 'b'), g('b', 'a')]
+    expect(areaOf(all[0].data, all)).toBe('')
+  })
+  it('hat für jeden Tag und Monat einen Text', () => {
+    for (let i = 0; i < 400; i++) expect(thoughtOf(addDays('2026-12-01', i))).toBeTruthy()
+    expect(thoughtOf('2027-01-01')).not.toBe(thoughtOf('2027-01-02'))
+    for (let m = 1; m <= 12; m++) expect(quoteOf(`2027-${String(m).padStart(2, '0')}`)[1]).toBeTruthy()
   })
 })

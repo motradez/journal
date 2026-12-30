@@ -7,6 +7,8 @@ import type { Goal, GoalLevel, Item } from '../lib/types'
 import { Left, Plus, Right } from '../ui/icons'
 import { AddIcon, Items, Li, Slide } from '../ui/motion'
 import { offerUndo } from '../ui/undo'
+import { AREAS, areaName, areaOf } from '../lib/areas'
+import { AreaSheet, Areas } from './Areas'
 import { Board } from './Board'
 import { GoalDetail, StageLine, dated, monthName, nextPeriod, openSteps, stepsOf, yearsFor } from './Milestones'
 import { Bar, DeleteButton, Field, Segmented, Sheet, Tick } from '../ui/ui'
@@ -24,7 +26,8 @@ export const startYear = (now: string, goals: Item<Goal>[]) => {
 /** `pick`: neues Monatsziel, das auch eine vorhandene Etappe sein darf. */
 type Edit = { id: string | null; goal: Goal; pick?: boolean }
 
-export function Goals() {
+/** `only` zeigt eine einzelne Liste, z. B. die Wochenziele auf der Wochenseite. */
+export function Goals({ only }: { only?: { level: 'month' | 'week'; period: string } }) {
   const goals = useList<Goal>('goal/')
   const store = useStore()
   const [year, setYear] = useState(() => startYear(today(), goals))
@@ -32,6 +35,7 @@ export function Goals() {
   const [week, setWeek] = useState(() => weekOf(today()))
   const [edit, setEdit] = useState<Edit | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [area, setArea] = useState<string | null>(null)
   const shown = goals.find((g) => g.id === open)
   const toggle = ({ id, data: g }: Item<Goal>) => store.set(id, { ...g, done: !g.done })
   const of = (level: GoalLevel, periods: string[]) =>
@@ -50,10 +54,10 @@ export function Goals() {
       <section className={`card goals ${level}`}>
         <header className="card-head">
           <div><h2>{level === 'year' ? 'Vision Board' : WORDS[level].title}</h2><p className="muted">{level === 'year' ? `Jahresziele ${label}` : label}</p></div>
-          <div className="stepper-btns">
+          {!only && <div className="stepper-btns">
             <button className="round" aria-label={`${WORDS[level].title}: zurück`} onClick={() => step(-1)}><Left /></button>
             <button className="round" aria-label={`${WORDS[level].title}: weiter`} onClick={() => step(1)}><Right /></button>
-          </div>
+          </div>}
         </header>
         <Slide k={period}>
         {level === 'year'
@@ -96,12 +100,22 @@ export function Goals() {
   }
   return (
     <>
+      {only ? section(only.level, only.period, only.level === 'month' ? fmtMonth(only.period) : fmtWeek(only.period), () => {}) : <>
       <div className="stepper"><div><h1>Ziele</h1><p>Woche für Woche zum Jahresziel</p></div></div>
       <div className="ladder">
         {section('year', year, year, (n) => setYear(String(+year + n)))}
         {section('month', month, fmtMonth(month), (n) => setMonth(addMonths(month, n)))}
         {section('week', week, fmtWeek(week), (n) => setWeek(weekOf(addDays(weekStart(week), n * 7))))}
       </div>
+      <Areas goals={goals} periods={{ year, month, week }} onOpen={setArea} />
+      </>}
+      <AnimatePresence>
+      {area && (
+        <AreaSheet key="area" area={area} goals={goals} periods={{ year, month, week }} onToggle={toggle} onClose={() => setArea(null)}
+          onEdit={(g) => setEdit({ id: g.id, goal: g.data })}
+          onAdd={(level) => setEdit({ id: null, goal: { level, period: { year, month, week }[level], title: '', done: false, parent: null, at: Date.now(), area } })} />
+      )}
+      </AnimatePresence>
       <AnimatePresence>
       {shown && (
         <GoalDetail key="detail" goal={shown} goals={goals} onToggle={toggle} onClose={() => setOpen(null)}
@@ -143,7 +157,9 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
   const [title, setTitle] = useState(edit.goal.title)
   const [parent, setParent] = useState(edit.goal.parent ?? '')
   const [period, setPeriod] = useState(edit.goal.period)
+  const [area, setArea] = useState(edit.goal.area ?? '')
   const { level } = edit.goal
+  const from = areaOf({ ...edit.goal, area: '', parent: parent || null }, goals)
   // Eine Etappe aus dem Dezember davor gehört zu einem Ziel, das die Liste sonst nicht zeigt.
   const own = goals.find((g) => g.id === edit.goal.parent)
   const list = own && !parents.some((p) => p.id === own.id) ? [...parents, own] : parents
@@ -152,7 +168,7 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
   const months = [...new Set([...(year ? [`${+y - 1}-12`] : []), ...Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`), ...(dated(period) ? [period] : [])])].sort()
   // Ohne Jahresziel braucht jedes Monatsziel einen Monat, sonst wäre es nirgends zu sehen.
   const when = level !== 'month' || dated(period) ? period : year || nextPeriod(y, [], today())
-  const save = () => { if (title.trim()) onSave({ ...edit.goal, period: when, title: title.trim(), parent: parent || null }) }
+  const save = () => { if (title.trim()) onSave({ ...edit.goal, period: when, title: title.trim(), parent: parent || null, area }) }
   return (
     <Sheet title={edit.id ? 'Ziel bearbeiten' : `Neues ${WORDS[level].one}`} onClose={onClose}>
       {edit.pick && <Segmented label="Art" value={how} onChange={setHow} options={[['new', 'Neu eintragen'], ['pick', 'Etappe wählen']]} />}
@@ -163,6 +179,7 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
           ? <Field label={level === 'month' ? 'Etappe von' : 'Zahlt ein auf'}><select value={parent} onChange={(e) => setParent(e.target.value)}><option value="">Nicht verknüpft</option>{list.map((p) => <option key={p.id} value={p.id}>{p.data.title}</option>)}</select></Field>
           : <p className="note">Lege zuerst ein {level === 'month' ? 'Jahresziel' : 'Monatsziel'} an, dann kannst du dieses Ziel damit verknüpfen.</p>)}
         {level === 'month' && <Field label="Monat"><select value={when} onChange={(e) => setPeriod(e.target.value)}>{year && <option value={year}>{monthName(year)}</option>}{months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}</select></Field>}
+        <Field label="Lebensbereich"><select value={area} onChange={(e) => setArea(e.target.value)}><option value="">{from ? `Wie das verknüpfte Ziel (${areaName(from)})` : 'Keiner'}</option>{AREAS.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select></Field>
         <button className="btn primary" disabled={!title.trim()}>Speichern</button>
         {edit.id && <DeleteButton onDelete={onDelete} />}
       </form>

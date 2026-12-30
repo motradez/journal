@@ -1,37 +1,43 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, Reorder, useDragControls } from 'motion/react'
 import { emptyGoals } from '../lib/calc'
 import { uid, useList, useRec, useStore } from '../lib/data'
 import { addDays, fmtDay, relDay, today, weekOf } from '../lib/dates'
 import type { DayGoal, Goal, Todo } from '../lib/types'
-import { Close, Face, Grip } from '../ui/icons'
-import { Area, Card, Line, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
+import { thoughtOf } from '../lib/words'
+import { Close, Grip } from '../ui/icons'
+import { Card, Line, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
 import { AddIcon, Num, Slide, SPRING } from '../ui/motion'
 import { offerUndo } from '../ui/undo'
 import { Goals } from './Goals'
+import { HabitsOfDay, HabitsView } from './Habits'
+import { MonthPage } from './Month'
+import { Duration, Mood, Numbered, Spread, Text, useWide } from './pages'
 import { Timebox } from './Timebox'
+import { WeekPage } from './Week'
 import { YearView } from './YearView'
 
-type View = 'day' | 'goals' | 'year'
+const VIEWS = [['day', 'Tag'], ['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr'], ['goals', 'Ziele'], ['habits', 'Habits']] satisfies [string, string][]
+type View = 'day' | 'week' | 'month' | 'year' | 'goals' | 'habits'
 
 export function Journal() {
   const [view, setView] = useState<View>('day')
   const [date, setDate] = useState(today)
+  const openDay = (d: string) => { setDate(d); setView('day'); scrollTo(0, 0) }
   return (
     <>
-      <div className="top"><Segmented label="Ansicht" value={view} onChange={setView} options={[['day', 'Tag'], ['goals', 'Ziele'], ['year', 'Jahr']]} /></div>
-      <Slide k={['day', 'goals', 'year'].indexOf(view)}>
+      <div className="top"><Segmented label="Ansicht" value={view} onChange={setView} options={VIEWS as [View, string][]} /></div>
+      <Slide k={VIEWS.findIndex(([v]) => v === view)}>
       {view === 'day' && <Day date={date} setDate={setDate} />}
+      {view === 'week' && <WeekPage onOpen={openDay} />}
+      {view === 'month' && <MonthPage onOpen={openDay} />}
       {view === 'goals' && <Goals />}
-      {view === 'year' && <YearView onOpen={(d) => { setDate(d); setView('day'); scrollTo(0, 0) }} />}
+      {view === 'habits' && <HabitsView />}
+      {view === 'year' && <YearView onOpen={openDay} />}
       </Slide>
     </>
   )
 }
-
-// Ab hier passen drei Spalten nebeneinander, z. B. auf ein MacBook mit 13 Zoll.
-const WIDE = matchMedia('(min-width: 80rem)')
-const useWide = () => useSyncExternalStore((f) => { WIDE.addEventListener('change', f); return () => WIDE.removeEventListener('change', f) }, () => WIDE.matches)
 
 function Day({ date, setDate }: { date: string; setDate: (d: string) => void }) {
   const [goals, setGoals] = useRec<DayGoal[]>(`day/${date}/goals`, EMPTY)
@@ -40,21 +46,40 @@ function Day({ date, setDate }: { date: string; setDate: (d: string) => void }) 
   const wide = useWide()
   const done = goals.filter((g) => g.done).length
   const plan = <Timebox date={date} ideas={[...goals.filter((g) => !g.done), ...todos.filter((t) => !t.done)].map((x) => x.text).filter(Boolean)} />
+  const id = (f: string) => `day/${date}/${f}`
+  const [agenda] = useRec(id('plan'), '')
+  const [bad] = useRec(id('bad'), '')
+  const [good] = useRec(id('good'), '')
+  const top = <TopGoals date={date} goals={goals} setGoals={setGoals} />
+  const list = <Todos date={date} />
+  const notes = <Text id={id('notes')} title="Notizen" hint="Platz für alles andere" rows={3} />
+  const wins = <Numbered id={id('wins')} title="Erfolge" hint="Was hast du erreicht?" />
+  const fails = <Numbered id={id('fails')} title="Rückschläge" hint="Was lief nicht gut?" old={bad} />
+  const feel = <Text id={id('feel')} title="Gefühle" hint="Wie ging es dir heute, und warum?" />
+  const learned = <Text id={id('learned')} title="Erkenntnisse" hint="Was hast du heute gelernt?" />
+  const better = <Text id={id('better')} title="Optimierung" hint="Was machst du morgen besser?" />
+  const thanks = <><Text id={id('thanks')} title="Dankbarkeit" hint="Wofür bist du dankbar?" />{good && <Text id={id('good')} title="Das lief gut" hint="" />}</>
+  const ahead = <><Text id={id('ahead')} title="Ausblick" hint="Worauf freust du dich morgen?" /><figure className="quote"><blockquote>{thoughtOf(date)}</blockquote></figure></>
+  const sleep = <Card title="Schlaf" className="sleep"><Duration id={id('sleep')} label="Dauer" /><Mood id={id('sleepMood')} label="Schlaf bewerten" /></Card>
+  const numbers = <Card title="In Zahlen"><Duration id={id('screen')} label="Handyzeit" /><Steps id={id('steps')} /></Card>
+  const mood = <Card title="Wie war dein Tag?"><Mood id={id('mood')} label="Tag bewerten" /></Card>
   return (
     <>
       <Stepper title={rel} sub={fmtDay(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} onReset={date === today() ? undefined : () => setDate(today())}
         ring={<Ring value={done} max={3} label={`${done} von 3 Zielen geschafft`}><strong><Num>{`${done}/3`}</Num></strong></Ring>} />
-      <Slide k={date} className="cols day-cols">
-        <div>
-          <TopGoals date={date} goals={goals} setGoals={setGoals} />
-          <Todos date={date} />
-          {wide ? <Notes date={date} /> : plan}
-        </div>
-        {wide && <div>{plan}<ScreenTime date={date} /></div>}
-        <div>
-          <Review date={date} />
-          {!wide && <><ScreenTime date={date} /><Notes date={date} /></>}
-        </div>
+      {agenda.trim() && <p className="today-note"><span>Steht an</span>{agenda}</p>}
+      <Slide k={date} className="day-page">
+        {wide ? (
+          <>
+            <div className="day-cols">
+              <div>{top}{list}<HabitsOfDay date={date} />{notes}</div>
+              <div>{plan}</div>
+              <div>{wins}{feel}{better}{thanks}</div>
+              <div>{fails}{learned}{ahead}</div>
+            </div>
+            <div className="day-foot">{sleep}{numbers}{mood}</div>
+          </>
+        ) : <Spread name="day" plan={<>{top}{list}<HabitsOfDay date={date} />{plan}{notes}{sleep}</>} review={<>{wins}{fails}{feel}{learned}{better}{ahead}{thanks}{numbers}{mood}</>} />}
       </Slide>
     </>
   )
@@ -144,57 +169,7 @@ function TodoRow({ todo: t, onChange, onRemove, onStep, ref }: { todo: Todo; onC
   )
 }
 
-const MOODS = ['Schlecht', 'Zäh', 'Okay', 'Gut', 'Großartig']
-
-function Review({ date }: { date: string }) {
-  const id = (f: string) => `day/${date}/${f}`
-  const [mood, setMood] = useRec<number>(id('mood'), 0)
-  const [wins, setWins] = useRec<string[]>(id('wins'), WINS)
-  const [thanks, setThanks] = useRec(id('thanks'), '')
-  const [good, setGood] = useRec(id('good'), '')
-  const [bad, setBad] = useRec(id('bad'), '')
-  return (
-    <>
-      <Card title="Wie war dein Tag?">
-        <div className="moods" role="group" aria-label="Tag bewerten">
-          {MOODS.map((l, i) => (
-            <button key={l} aria-pressed={mood === i + 1} onClick={() => setMood(mood === i + 1 ? 0 : i + 1)}><Face level={i + 1} /><span>{l}</span></button>
-          ))}
-        </div>
-      </Card>
-      <Card title="Meine 3 Erfolge">
-        <ol className="wins">
-          {wins.map((w, i) => (
-            <li key={i}><Line aria-label={`Erfolg ${i + 1}`} placeholder={i === 0 ? 'Was hast du erreicht?' : ''} value={w} onChange={(t) => setWins(wins.map((x, j) => (j === i ? t : x)))} /></li>
-          ))}
-        </ol>
-      </Card>
-      <Card title="Rückblick" className="review">
-        <label><span>Dafür bin ich dankbar</span><Area rows={1} value={thanks} onChange={setThanks} /></label>
-        <label><span>Das lief gut</span><Area rows={1} value={good} onChange={setGood} /></label>
-        <label><span>Das lief schlecht</span><Area rows={1} value={bad} onChange={setBad} /></label>
-      </Card>
-    </>
-  )
+function Steps({ id }: { id: string }) {
+  const [v, set] = useRec<number | null>(id, null)
+  return <div className="measure"><span>Schritte</span><NumInput aria-label="Schritte" inputMode="numeric" value={v} onChange={(n) => set(n == null ? null : Math.max(0, Math.round(n)))} /></div>
 }
-
-function ScreenTime({ date }: { date: string }) {
-  const [screen, setScreen] = useRec<number | null>(`day/${date}/screen`, null)
-  const [h, m] = screen == null ? [null, null] : [Math.floor(screen / 60), screen % 60]
-  const time = (hh: number | null, mm: number | null) =>
-    setScreen(hh == null && mm == null ? null : Math.min(1440, Math.max(0, Math.round((hh ?? 0) * 60 + (mm ?? 0)))))
-  return (
-    <Card title="Bildschirmzeit" className="screen">
-      <div>
-        <NumInput aria-label="Stunden" value={h} suffix="Std." onChange={(v) => time(v, m)} />
-        <NumInput aria-label="Minuten" value={m} suffix="Min." onChange={(v) => time(h, v)} />
-      </div>
-    </Card>
-  )
-}
-
-function Notes({ date }: { date: string }) {
-  const [notes, setNotes] = useRec(`day/${date}/notes`, '')
-  return <Card title="Notizen"><Area aria-label="Notizen" placeholder="Platz für alles andere" rows={3} value={notes} onChange={setNotes} /></Card>
-}
-const WINS = ['', '', '']

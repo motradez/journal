@@ -1,10 +1,13 @@
 export type DayGoal = { text: string; done: boolean }
 export type Todo = { id: string; text: string; done: boolean }
 /** start und len zählen 30-Minuten-Schritte ab 0:00 */
-export type Block = { id: string; start: number; len: number; title: string }
+export type Block = { id: string; start: number; len: number; title: string; done?: boolean }
 
 export type GoalLevel = 'year' | 'month' | 'week'
-export type Goal = { level: GoalLevel; period: string; title: string; done: boolean; parent: string | null; at: number }
+export type Goal = { level: GoalLevel; period: string; title: string; done: boolean; parent: string | null; at: number; area?: string }
+
+/** days: Montag = 0; from: erster Tag, der zählt */
+export type Habit = { title: string; days: number[]; from: string; at: number }
 
 export type Trade = { date: string; pnl: number; rr: number | null; side: 'long' | 'short'; at: number }
 export type Payout = { date: string; amount: number; at: number }
