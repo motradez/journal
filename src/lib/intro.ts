@@ -12,23 +12,37 @@ let running = false
 /** Kam er zuletzt nicht zustande, zum Beispiel bei langsamem Netz? */
 let missed = false
 
-/** Die Fläche hinter der iPhone-Uhr nimmt iOS aus .top-edge. Sie folgt der oberen Kante des Videos, sonst bliebe dort ein Balken. */
-function tintTop(video: HTMLVideoElement, signal: AbortSignal) {
+/** Hinter die iPhone-Uhr kann die App nicht zeichnen, iOS füllt die Fläche mit der einen Farbe von .top-edge.
+ *  Sie folgt der oberen Kante des Bildes, und das Bild läuft über --top weich in sie aus, sonst stünde dort ein Balken. */
+function tintTop(box: HTMLElement, image: HTMLVideoElement | HTMLImageElement, signal: AbortSignal) {
   const edge = document.querySelector<HTMLElement>('.top-edge')
-  const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const W = 24
+  const pen = Object.assign(document.createElement('canvas'), { width: W, height: 1 }).getContext('2d', { willReadFrequently: true })
   if (!edge || !pen || !matchMedia('(pointer: coarse)').matches) return
-  const step = () => {
+  let color = [2, 7, 6]
+  let before = performance.now()
+  const step = (now: number) => {
     if (signal.aborted) return
-    if (video.videoWidth) {
-      const { videoWidth: w, videoHeight: h } = video
+    const [w, h] = image instanceof HTMLVideoElement ? [image.videoWidth, image.videoHeight] : [image.naturalWidth, image.naturalHeight]
+    if (w) {
       const shown = Math.min(h, (w * innerHeight) / innerWidth)
-      pen.drawImage(video, 0, innerWidth / innerHeight < .8 ? (h - shown) / 2 : 0, w, shown * .015, 0, 0, 1, 1)
-      const [r, g, b] = pen.getImageData(0, 0, 1, 1).data
-      edge.style.backgroundColor = `rgb(${r} ${g} ${b})`
+      pen.drawImage(image, 0, innerWidth / innerHeight < .8 ? (h - shown) / 2 : 0, w, shown * .04, 0, 0, W, 1)
+      const px = pen.getImageData(0, 0, W, 1).data
+      // Etwas träge, damit umblätternde Seiten die Fläche nicht aufblitzen lassen.
+      const ease = 1 - Math.exp(-Math.max(0, now - before) / 120)
+      color = color.map((c, i) => {
+        let sum = 0
+        for (let x = 0; x < W; x++) sum += px[x * 4 + i]
+        return c + (sum / W - c) * ease
+      })
+      const css = `rgb(${color.map(Math.round).join(' ')})`
+      edge.style.backgroundColor = css
+      box.style.setProperty('--top', css)
     }
+    before = now
     requestAnimationFrame(step)
   }
-  step()
+  requestAnimationFrame(step)
   signal.addEventListener('abort', () => edge.style.removeProperty('background-color'))
 }
 
@@ -86,17 +100,21 @@ export async function playIntro() {
       video.poster = upright ? phoneStill : deskStill
       video.classList.add('on')
       box.dataset.tap = ''
+      const still = Object.assign(new Image(), { src: video.poster })
+      const stillTint = new AbortController()
+      tintTop(box, still, stillTint.signal)
       // play() direkt im Tipp aufrufen, nur dann erlaubt iOS es.
       await new Promise<void>((done, fail) => {
         const start = () => { video.currentTime = .5; video.play().then(done, fail) }
         box.addEventListener('click', start, { signal, once: true })
         addEventListener('keydown', start, { signal, once: true })
       })
+      stillTint.abort()
       delete box.dataset.tap
       waiting = false
     }
     video.classList.add('on')
-    tintTop(video, tint.signal)
+    tintTop(box, video, tint.signal)
     // iOS hält das Video an, sobald die App in den Hintergrund geht.
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !video.ended) video.play().catch(() => {}) }, { signal })
     // Bleibt das Bild stehen, wartet niemand darauf.
@@ -125,6 +143,7 @@ export async function playIntro() {
   events.abort()
   delete root.dataset.intro
   delete box.dataset.tap
+  box.style.removeProperty('--top')
   video.remove()
   if (url) URL.revokeObjectURL(url)
   running = false
