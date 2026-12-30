@@ -148,20 +148,24 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 @keyframes top-blur { from { opacity: 0 } }
 @media (pointer: coarse) { .top-edge, .top-blur { display: block } }
 @media (prefers-reduced-transparency: reduce) { .top-blur::before, .top-blur::after { -webkit-backdrop-filter: none; backdrop-filter: none } }
-/* Vorspann, liegt über allem. Die Farbe hinter der Uhr liest iOS aus .top-edge, sie folgt dem Video (lib/intro.ts). */
-.intro { display: none; position: fixed; z-index: 9; inset: 0; overflow: hidden; background: #020706; cursor: pointer; touch-action: manipulation }
+/* Vorspann, liegt über allem. Die Farbe hinter der Uhr liest iOS aus .top-edge, Übergang in lib/intro.ts. */
+:root { --intro: #020706 }
+@media (pointer: coarse) { :root { --intro: #26322d } }
+.intro { display: none; position: fixed; z-index: 9; inset: 0; overflow: hidden; background: var(--intro); cursor: pointer; touch-action: manipulation }
 [data-intro] .intro { display: block }
-[data-intro] { background: #020706; overflow: hidden }
-[data-intro] .top-edge { z-index: 10; background-color: #020706 }
+[data-intro] { background: var(--intro); overflow: hidden }
+[data-intro] .top-edge { z-index: 10; background-color: var(--intro) }
 [data-intro] .top-blur { display: none }
 .intro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s }
 .intro video.on { opacity: 1 }
-.intro::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 24%; background: var(--top, transparent); -webkit-mask-image: linear-gradient(#000, #000d 12%, #0009 32%, #0005 54%, #0002 77%, #0000); mask-image: linear-gradient(#000, #000d 12%, #0009 32%, #0005 54%, #0002 77%, #0000); pointer-events: none }
+.intro::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 18%; background: var(--top, transparent); -webkit-mask-image: linear-gradient(rgb(0 0 0 / 1.0000) 0%, rgb(0 0 0 / 0.9914) 10%, rgb(0 0 0 / 0.9421) 20%, rgb(0 0 0 / 0.8369) 30%, rgb(0 0 0 / 0.6826) 40%, rgb(0 0 0 / 0.5000) 50%, rgb(0 0 0 / 0.3174) 60%, rgb(0 0 0 / 0.1631) 70%, rgb(0 0 0 / 0.0579) 80%, rgb(0 0 0 / 0.0086) 90%, rgb(0 0 0 / 0.0000) 100%); mask-image: linear-gradient(rgb(0 0 0 / 1.0000) 0%, rgb(0 0 0 / 0.9914) 10%, rgb(0 0 0 / 0.9421) 20%, rgb(0 0 0 / 0.8369) 30%, rgb(0 0 0 / 0.6826) 40%, rgb(0 0 0 / 0.5000) 50%, rgb(0 0 0 / 0.3174) 60%, rgb(0 0 0 / 0.1631) 70%, rgb(0 0 0 / 0.0579) 80%, rgb(0 0 0 / 0.0086) 90%, rgb(0 0 0 / 0.0000) 100%); pointer-events: none }
 .intro[data-tap]::after { content: 'Tippen zum Öffnen'; position: absolute; inset: auto 0 calc(env(safe-area-inset-bottom) + 3rem); text-align: center; font-size: .9375rem; color: #fffc }
 /* Im Querformat unten beschneiden, dann steht das Logo am Ende mittig. */
 @media (min-aspect-ratio: 4/5) { .intro video { object-position: 50% 0 } }
 [data-intro=out] .intro { opacity: 0; transform: scale(1.06); pointer-events: none; transition: opacity .5s ease-out, transform .5s var(--spring) }
-[data-intro=out], [data-intro=out] .top-edge { background-color: var(--bg); transition: background-color .4s }
+[data-intro=out] { background-color: var(--bg); transition: background-color .4s }
+/* Am iPhone blendet lib/intro.ts Bild und Uhrfläche im selben Takt aus. */
+@media (pointer: coarse) { [data-intro=out] .intro { transform: none; transition: none } }
 @media (prefers-reduced-motion: reduce) { [data-intro=out] .intro { transform: none; transition: none } }
 .tabs { position: fixed; z-index: 5; inset: auto 0 0; display: flex; padding: .375rem max(.5rem, calc(50vw - 13rem)) calc(env(safe-area-inset-bottom) + .375rem); border-top: 1px solid var(--line); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%) }
 .tabs-thumb { position: absolute; left: max(.5rem, calc(50vw - 13rem)); width: calc((100% - 2 * max(.5rem, 50vw - 13rem)) / 4); top: .375rem; bottom: calc(env(safe-area-inset-bottom) + .375rem); transition: transform .5s var(--bounce) }

@@ -12,38 +12,67 @@ let running = false
 /** Kam er zuletzt nicht zustande, zum Beispiel bei langsamem Netz? */
 let missed = false
 
-/** Hinter die iPhone-Uhr kann die App nicht zeichnen, iOS füllt die Fläche mit der einen Farbe von .top-edge.
- *  Sie folgt der oberen Kante des Bildes, und das Bild läuft über --top weich in sie aus, sonst stünde dort ein Balken. */
-function tintTop(box: HTMLElement, image: HTMLVideoElement | HTMLImageElement, signal: AbortSignal) {
-  const edge = document.querySelector<HTMLElement>('.top-edge')
-  const W = 24
-  const pen = Object.assign(document.createElement('canvas'), { width: W, height: 1 }).getContext('2d', { willReadFrequently: true })
-  if (!edge || !pen || !matchMedia('(pointer: coarse)').matches) return
-  let color = [2, 7, 6]
-  let before = performance.now()
-  const step = (now: number) => {
-    if (signal.aborted) return
-    const [w, h] = image instanceof HTMLVideoElement ? [image.videoWidth, image.videoHeight] : [image.naturalWidth, image.naturalHeight]
-    if (w) {
-      const shown = Math.min(h, (w * innerHeight) / innerWidth)
-      pen.drawImage(image, 0, innerWidth / innerHeight < .8 ? (h - shown) / 2 : 0, w, shown * .04, 0, 0, W, 1)
-      const px = pen.getImageData(0, 0, W, 1).data
-      // Etwas träge, damit umblätternde Seiten die Fläche nicht aufblitzen lassen.
-      const ease = 1 - Math.exp(-Math.max(0, now - before) / 120)
-      color = color.map((c, i) => {
-        let sum = 0
-        for (let x = 0; x < W; x++) sum += px[x * 4 + i]
-        return c + (sum / W - c) * ease
-      })
-      const css = `rgb(${color.map(Math.round).join(' ')})`
-      edge.style.backgroundColor = css
-      box.style.setProperty('--top', css)
-    }
-    before = now
-    requestAnimationFrame(step)
+type Rgb = number[]
+const mix = (a: Rgb, b: Rgb, p: number) => a.map((c, i) => c + (b[i] - c) * p)
+const smooth = (p: number) => p * p * (3 - 2 * p)
+const css = (c: Rgb) => `rgb(${c.map(Math.round).join(' ')})`
+
+/** Hinter die iPhone-Uhr kann die App nicht zeichnen, iOS füllt die Fläche mit der Farbe von .top-edge. Damit nirgends eine Kante steht,
+ *  läuft das Bild oben in eine feste Farbe (--intro) aus. Beide wechseln sie nur beim Kommen und Gehen, dann im selben Takt.
+ *  iOS blendet jeden Wechsel 0,1 s lang vom vorigen Wert über (WKColorExtensionView), zeigt also immer den Schritt davor.
+ *  Das Bild folgt deshalb einen Schritt später. Gemessen: höchstens 3 von 255 Stufen Unterschied. */
+function seam(box: HTMLElement, cold: boolean) {
+  const edge = document.querySelector<HTMLElement>('.top-edge')!
+  const pen = document.createElement('canvas').getContext('2d')!
+  const read = (name: string): Rgb => {
+    pen.fillStyle = getComputedStyle(root).getPropertyValue(name).trim()
+    return [1, 3, 5].map((i) => parseInt((pen.fillStyle as string).slice(i, i + 2), 16))
   }
-  requestAnimationFrame(step)
-  signal.addEventListener('abort', () => edge.style.removeProperty('background-color'))
+  const app = read('--bg')
+  const top = read('--intro')
+  let shown = cold ? 1 : 0
+  let before = shown
+  // Ein festes Element, das kommt oder geht, lässt WebKit die Farbe sofort neu lesen.
+  const nudge = document.createElement('i')
+  nudge.style.cssText = 'position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none'
+  document.body.append(nudge)
+  const paint = () => {
+    edge.style.backgroundColor = css(mix(app, top, shown))
+    box.style.setProperty('--top', css(top))
+    box.style.opacity = String(before)
+    nudge.style.position = nudge.style.position === 'fixed' ? 'absolute' : 'fixed'
+    before = shown
+  }
+  let turn = 0
+  const run = (ms: number, step: (p: number) => void) => new Promise<void>((done) => {
+    const mine = ++turn
+    let start = 0
+    const frame = (now: number) => {
+      if (mine !== turn) return done()
+      start ||= now
+      const p = Math.min(1, (now - start) / ms)
+      step(p)
+      paint()
+      if (p < 1) requestAnimationFrame(frame)
+      else requestAnimationFrame(() => { if (mine === turn) paint(); done() })
+    }
+    requestAnimationFrame(frame)
+  })
+  paint()
+  return {
+    enter: () => run(500, (p) => { shown = smooth(p) }),
+    leave: async (ms: number) => {
+      const from = shown
+      if (ms) await run(ms, (p) => { shown = from * (1 - smooth(p)) })
+      turn++
+    },
+    clear: () => {
+      nudge.remove()
+      edge.style.removeProperty('background-color')
+      box.style.removeProperty('--top')
+      box.style.removeProperty('opacity')
+    },
+  }
 }
 
 const visible = () => new Promise<void>((done) => {
@@ -66,8 +95,10 @@ async function stalled(ms: number, progress: () => number) {
 export async function playIntro() {
   if (running) return
   running = true
-  root.dataset.intro = ''
   const box = document.querySelector<HTMLElement>('.intro')!
+  const top = matchMedia('(pointer: coarse)').matches ? seam(box, 'intro' in root.dataset) : null
+  if (!('intro' in root.dataset)) void top?.enter()
+  root.dataset.intro = ''
   const video = document.createElement('video')
   video.muted = video.playsInline = true
   video.setAttribute('playsinline', '')
@@ -76,7 +107,6 @@ export async function playIntro() {
   let waiting = false
   const events = new AbortController()
   const { signal } = events
-  const tint = new AbortController()
   const tapped = () => new Promise<void>((done) => {
     box.addEventListener('click', () => done(), { signal, once: true })
     addEventListener('keydown', (e) => { e.preventDefault(); done() }, { signal, once: true })
@@ -100,21 +130,16 @@ export async function playIntro() {
       video.poster = upright ? phoneStill : deskStill
       video.classList.add('on')
       box.dataset.tap = ''
-      const still = Object.assign(new Image(), { src: video.poster })
-      const stillTint = new AbortController()
-      tintTop(box, still, stillTint.signal)
       // play() direkt im Tipp aufrufen, nur dann erlaubt iOS es.
       await new Promise<void>((done, fail) => {
         const start = () => { video.currentTime = .5; video.play().then(done, fail) }
         box.addEventListener('click', start, { signal, once: true })
         addEventListener('keydown', start, { signal, once: true })
       })
-      stillTint.abort()
       delete box.dataset.tap
       waiting = false
     }
     video.classList.add('on')
-    tintTop(box, video, tint.signal)
     // iOS hält das Video an, sobald die App in den Hintergrund geht.
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !video.ended) video.play().catch(() => {}) }, { signal })
     // Bleibt das Bild stehen, wartet niemand darauf.
@@ -138,12 +163,13 @@ export async function playIntro() {
     missed = await Promise.race([show(), slow(), skipped()]) !== true && !video.currentTime
   } catch { missed = true /* ohne Vorspann weiter */ }
   root.dataset.intro = 'out'
-  tint.abort()
-  await wait(calm() ? 0 : 520)
   events.abort()
+  // Am Ende ruhig ausblenden, beim Überspringen flott.
+  const ms = calm() ? 0 : video.ended ? 750 : 450
+  await Promise.all([top?.leave(ms), top ? null : wait(ms && 520)])
   delete root.dataset.intro
   delete box.dataset.tap
-  box.style.removeProperty('--top')
+  top?.clear()
   video.remove()
   if (url) URL.revokeObjectURL(url)
   running = false
