@@ -563,6 +563,8 @@ button.fold { display: flex; justify-content: space-between; align-items: center
 .field > input, .field > select, .num, input[type=search] { min-height: 3rem; padding: 0 .875rem; border-radius: .875rem; background: var(--fill); outline-offset: 0 }
 .field > select { appearance: none; -webkit-appearance: none }
 .field > input[type=date] { -webkit-appearance: none; display: block; line-height: 3rem }
+/* Am Handy öffnet nur das Feld selbst die Tastatur, nicht seine Beschriftung. */
+@media (pointer: coarse) { .field { pointer-events: none } .field > * + * { pointer-events: auto } }
 .num { display: flex; align-items: center; gap: .375rem; min-width: 0 }
 .num input { min-width: 0; outline: none }
 .num:focus-within { outline: 2px solid var(--accent) }

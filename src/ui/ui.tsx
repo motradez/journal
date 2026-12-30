@@ -57,6 +57,9 @@ export function Stepper({ title, sub, onPrev, onNext, onReset, ring }: { title: 
  * Untere Karte (am Computer zentriert). Eine Feder steuert `p` von 0 (offen) bis 1 (zu).
  * Man kann sie jederzeit greifen, auch mitten in der Bewegung; sie läuft mit dem Schwung weiter.
  */
+/** Am Handy öffnet ein ausgewähltes Feld die Tastatur. Sie soll nur kommen, wenn man selbst in ein Feld tippt. */
+export const touch = () => matchMedia('(pointer: coarse)').matches
+
 export function Sheet({ title, onClose, children, tall }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const p = useMotionValue(1)
@@ -88,9 +91,11 @@ export function Sheet({ title, onClose, children, tall }: { title: string; onClo
   useMotionValueEvent(p, 'change', paint)
   useLayoutEffect(() => {
     const d = ref.current!
+    // Sonst käme beim Schließen das vorige Feld samt Tastatur zurück.
+    if (touch()) (document.activeElement as HTMLElement | null)?.blur()
     d.showModal()
     // showModal würde sonst den Schließen-Knopf fokussieren.
-    ;(d.querySelector<HTMLElement>('[data-autofocus]') ?? d).focus({ preventScroll: true })
+    ;((!touch() && d.querySelector<HTMLElement>('[data-autofocus]')) || d).focus({ preventScroll: true })
     paint(p.get())
     go(0, 0)
     return () => {

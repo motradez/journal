@@ -6,7 +6,7 @@ import type { SyncState } from './lib/sync'
 import { playIntro } from './lib/intro'
 import { getTheme, setTheme, type Theme } from './lib/theme'
 import { german } from './Login'
-import { Field, PasswordInput, Segmented, Sheet } from './ui/ui'
+import { Field, PasswordInput, Segmented, Sheet, touch } from './ui/ui'
 
 export function Settings({ email, sync, onSync, onClose }: { email: string | null; sync: SyncState; onSync: () => Promise<void>; onClose: () => void }) {
   const store = useStore()
@@ -75,7 +75,7 @@ function ChangePassword({ email }: { email: string | null }) {
   return (
     <form onSubmit={submit}>
       <input type="email" autoComplete="username" value={email ?? ''} readOnly hidden />
-      <Field label="Neues Passwort, mindestens 8 Zeichen"><PasswordInput autoFocus autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+      <Field label="Neues Passwort, mindestens 8 Zeichen"><PasswordInput autoFocus={!touch()} autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
       {err && <p className="error" role="alert">{err}</p>}
       <button className="btn primary" disabled={busy || pw.length < 8}>{busy ? 'Einen Moment …' : 'Neues Passwort speichern'}</button>
     </form>
