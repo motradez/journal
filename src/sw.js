@@ -25,7 +25,7 @@ async function install() {
   await Promise.all(FILES.map(at).map(async (url) => {
     if (!hashed(url) || !had.includes(url)) await cache.put(url, await load(url))
   }))
-  // Einen neuen Vorspann nur für das Format holen, das dieses Gerät zeigt.
+  // Vorspann und Strichcode-Leser lädt jedes Gerät erst bei Bedarf. Einen neuen Vorspann nur für das Format holen, das dieses Gerät zeigt.
   const kind = (url) => url.replace(/-[^-/]{8}(\.\w+)$/, '$1')
   await Promise.all(MEDIA.map(at).map(async (url) => {
     if (!had.includes(url) && had.some((h) => kind(h) === kind(url))) await load(url).then((r) => cache.put(url, r)).catch(() => {})

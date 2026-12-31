@@ -27,7 +27,7 @@ export type Tx = {
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 /** Nährwerte je 100 g */
-export type Food = { name: string; brand?: string; kcal: number; protein: number; carbs: number; portion?: number }
+export type Food = { name: string; brand?: string; kcal: number; protein: number; carbs: number; portion?: number; /** Strichcode */ code?: string }
 export type FoodEntry = Food & { grams: number; meal: Meal; at: number }
 export type Nutrition = { kcal: number | null; protein: number | null; carbs: number | null; water: number; fruit: number }
 

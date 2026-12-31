@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react'
+import { AnimatePresence, motion, useAnimate, useReducedMotion, type HTMLMotionProps } from 'motion/react'
 
 export const SPRING = { type: 'spring', bounce: 0, duration: 0.4 } as const
 
@@ -24,19 +24,42 @@ export const Expand = ({ open, children }: { open: boolean; children: ReactNode 
 export const Li = (p: HTMLMotionProps<'li'>) => <motion.li layout="position" initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={SPRING} {...p} />
 export const Items = ({ children }: { children: ReactNode }) => <AnimatePresence initial={false} mode="popLayout">{children}</AnimatePresence>
 
-/** Ziffern rollen auf ihren neuen Wert. Vorlesen und Suchen nutzen den normalen Text. */
-export function Num({ children }: { children: string }) {
-  const chars = [...children]
+/**
+ * Jede Stelle bekommt einen festen Namen, am Komma ausgerichtet: Einer bleiben Einer, Zehntel bleiben Zehntel.
+ * Von rechts gezählt wären bei „0,5“ → „0,75“ alle Stellen neu und sprängen, statt zu rollen.
+ */
+export function places(text: string): [key: string, char: string][] {
+  const chars = [...text]
+  const first = chars.findIndex((c) => /\d/.test(c)), last = chars.findLastIndex((c) => /\d/.test(c))
+  const comma = chars.indexOf(',', first), end = comma > first && comma < last ? comma : last + 1
+  return chars.map((c, i) => [first < 0 || i < first ? `vor${i}` : i > last ? `nach${i - last}` : i < end ? `ganz${end - i}` : `komma${i - end}`, c])
+}
+
+const ROLL = { duration: 0.5, ease: [0.22, 1, 0.36, 1] } as const
+const GONE = { width: 0, opacity: 0 }
+
+/** Ziffern rollen auf ihren neuen Wert, neue Stellen wachsen dazu. `pop` lässt die Zahl bei jeder Änderung kurz federn. */
+export function Num({ children, pop }: { children: string; pop?: boolean }) {
+  const [box, animate] = useAnimate<HTMLSpanElement>()
+  const was = useRef(children)
+  const calm = useReducedMotion()
+  const roll = calm ? { duration: 0 } : ROLL
+  useEffect(() => {
+    if (was.current === children) return
+    was.current = children
+    // Erst vergrößern, dann federnd zurück; schnelles Tippen setzt am aktuellen Stand an.
+    if (pop && !calm) void animate(box.current, { scale: [null, 1.16, 1] }, { duration: 0.42, times: [0, 0.3, 1], ease: ['easeOut', [0.34, 1.4, 0.64, 1]] })
+  }, [children])
   return (
-    <span className="roll">
+    <span className="roll" ref={box}>
       <span className="sr">{children}</span>
-      {chars.map((c, i) => {
-        // Von rechts gezählt, damit Einer Einer bleiben, wenn vorn eine Stelle dazukommt.
-        const key = chars.length - i
-        return /\d/.test(c)
-          ? <span key={`d${key}`} className="digit" aria-hidden="true"><span style={{ transform: `translateY(${-c * 10}%)` }}>{'0123456789'.split('').map((d) => <i key={d}>{d}</i>)}</span></span>
-          : <span key={`c${key}`} aria-hidden="true">{c.trim() ? c : '\u00a0'}</span>
-      })}
+      <AnimatePresence initial={false}>
+        {places(children).map(([key, c]) => /\d/.test(c)
+          ? <motion.span key={key} className="digit" aria-hidden="true" initial={GONE} animate={{ width: 'auto', opacity: 1 }} exit={GONE} transition={roll}>
+              <motion.span initial={{ y: '0%' }} animate={{ y: `${-c * 10}%` }} transition={roll}>{'0123456789'.split('').map((d) => <i key={d}>{d}</i>)}</motion.span>
+            </motion.span>
+          : <motion.span key={`${key}${c}`} className="sign" aria-hidden="true" initial={GONE} animate={{ width: 'auto', opacity: 1 }} exit={GONE} transition={roll}>{c.trim() ? c : '\u00a0'}</motion.span>)}
+      </AnimatePresence>
     </span>
   )
 }

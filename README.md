@@ -55,6 +55,7 @@ Freunde sehen nur Summen je Woche und Monat, nie Einträge oder Finanzen. Wer di
 - Einträge landen zuerst auf dem Gerät und werden dann abgeglichen, auch nach Offline-Zeiten. Ändern zwei Geräte dasselbe Feld, gewinnt die zuletzt übertragene Fassung.
 - **Einstellungen → Daten als Datei sichern** legt ein Backup an.
 - Alle Beträge sind in Euro.
+- Beim Scannen eines Strichcodes bleibt das Kamerabild auf dem Gerät. Nur die Nummer geht an Open Food Facts.
 
 ## Technik
 Vite, React, TypeScript, Supabase. Prüfen mit `npm test` und `npm run build`.

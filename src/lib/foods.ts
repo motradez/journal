@@ -85,7 +85,8 @@ export function parseHits(hits: Hit[]): Food[] {
     const n = h.nutriments ?? {}
     const g = (k: string) => (n[k] == null || n[k] === '' ? null : Number(n[k]))
     const name = (h.product_name_de || h.product_name || '').trim()
-    const kcal = g('energy-kcal_100g')
+    const kj = g('energy_100g')
+    const kcal = g('energy-kcal_100g') ?? (kj === null ? null : kj / 4.184)
     if (!name || kcal === null || !(kcal >= 0 && kcal <= 950)) return []
     const raw = Array.isArray(h.brands) ? h.brands[0] : h.brands?.split(',')[0]
     const brand = raw?.replace(/^[a-z]{2}:/, '').trim() || undefined

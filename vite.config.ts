@@ -19,7 +19,7 @@ const offline = (): Plugin => ({
       const page = bundle['index.html']
       if (page?.type !== 'asset') throw new Error('index.html fehlt')
       const names = Object.keys(bundle).filter((n) => n.startsWith('assets/')).sort()
-      const media = names.filter((n) => /\.(mp4|jpg)$/.test(n))
+      const media = names.filter((n) => /\.(mp4|jpg|wasm)$/.test(n))
       const files = [...names.filter((n) => !media.includes(n)), 'manifest.webmanifest', 'icon.svg', 'icon-180.png']
       const list = (l: string[]) => l.map((n) => `'./${n}'`).join(', ')
       const source = readFileSync('src/sw.js', 'utf8')

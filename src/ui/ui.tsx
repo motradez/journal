@@ -247,7 +247,7 @@ export const Count = ({ value, onMinus, onPlus, label }: { value: number; onMinu
   <div className={`count ${value > 0 ? 'open' : ''}`}>
     <span className="count-more" inert={value <= 0}>
       <button type="button" className="round" aria-label={`${label} weniger`} onClick={onMinus}><Minus /></button>
-      <b><Num>{String(value)}</Num></b>
+      <b><Num pop>{String(value)}</Num></b>
     </span>
     <button type="button" className="round" aria-label={`${label} mehr`} onClick={onPlus}><Plus /></button>
   </div>

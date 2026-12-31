@@ -585,7 +585,10 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
 @supports (height: round(1.2em, 1px)) { .roll.roll.roll { --h: round(1.2em, 1px) } }
 .roll.roll > span:not(.sr) { display: inline-block; color: inherit; font-size: inherit; margin: 0 }
 .roll .digit { height: var(--h); overflow: hidden; overflow: clip visible; clip-path: inset(0 -.1em) }
-.roll .digit > span { display: block; color: inherit; font-size: inherit; transition: transform .5s var(--spring) }
+.roll .digit > span { display: block; color: inherit; font-size: inherit }
+.roll .sign { overflow: hidden; overflow: clip visible }
+.intake .roll.roll.roll { transform-origin: 100% 50% }
+.count .roll.roll.roll { transform-origin: 50% 50% }
 .roll .digit i { display: block; height: var(--h); width: auto; color: inherit; font-size: inherit; background: none; border-radius: 0 }
 .morph path { transition: transform .45s var(--bounce) }
 .toasts { position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 5rem); display: grid; justify-items: center; padding: 0 1rem; pointer-events: none }
@@ -640,6 +643,17 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
   .day-cols .wins li { padding: .4375rem 0 }
   .day-cols .tb-scroll { height: clamp(22rem, 100dvh - 20rem, 46rem) }
 }
+.search { display: flex; align-items: center; gap: .625rem }
+.search input { flex: 1; min-width: 0 }
+.search .round { width: 3rem; height: 3rem; border-radius: .875rem }
+.search .round svg { width: 1.625rem; height: 1.625rem }
+.scan { position: relative; aspect-ratio: 4 / 3; border-radius: 1.25rem; overflow: hidden; background: #111315 }
+.scan video { display: block; width: 100%; height: 100%; object-fit: cover }
+.scan-frame { position: absolute; inset: 24% 12% 28%; border: 2px solid rgb(255 255 255 / .85); border-radius: 1rem; transition: border-color .2s }
+.scan.hit .scan-frame { border-color: #5dcaa5; border-width: 4px }
+.scan p { position: absolute; inset: auto 0 .875rem; text-align: center; color: #fff; font-size: .9375rem; font-weight: 550; text-shadow: 0 1px 6px rgb(0 0 0 / .7) }
+.scan-off { display: grid; gap: .875rem; padding: 1.25rem; border-radius: 1.25rem; background: var(--fill); font-size: .9375rem }
+.scan-off .btn { background: var(--fill-2) }
 .people .avatar { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 650 }
 .rows.people li > button > span.avatar { flex: none }
 @media (max-width: 30rem) { .tabs button { font-size: .625rem; letter-spacing: -.01em } }

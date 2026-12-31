@@ -6,10 +6,11 @@ import { addDays, fmtDay, relDay, today } from '../lib/dates'
 import { BASICS, matches, searchProducts } from '../lib/foods'
 import { num } from '../lib/num'
 import type { Food as F, FoodEntry, Item, Meal, Nutrition } from '../lib/types'
-import { Chevron, Star } from '../ui/icons'
+import { Chevron, ScanIcon, Star } from '../ui/icons'
 import { AddIcon, Expand, Items, Li, Num, Slide } from '../ui/motion'
 import { useRemove } from '../ui/undo'
 import { Bar, Card, Count, DeleteButton, Field, NumInput, Ring, Sheet, Stepper } from '../ui/ui'
+import { Scan } from './Scan'
 
 const MEALS: [Meal, string][] = [['breakfast', 'Frühstück'], ['lunch', 'Mittagessen'], ['dinner', 'Abendessen'], ['snack', 'Snacks']]
 const START: Nutrition = { kcal: null, protein: null, carbs: null, water: 2000, fruit: 2 }
@@ -53,9 +54,9 @@ export function Food() {
             </div>
           </Card>
           <Card title="Wasser und Obst">
-            <div className="intake"><div><b><Num>{litre(water)}</Num><em> / {litre(goal.water)}</em></b><span>Wasser, je Glas 250 ml</span></div><Count label="Glas Wasser" value={Math.round(water / GLASS)} onMinus={() => bump('water', -GLASS)} onPlus={() => bump('water', GLASS)} /></div>
+            <div className="intake"><div><b><Num pop>{litre(water)}</Num><em> / {litre(goal.water)}</em></b><span>Wasser, je Glas 250 ml</span></div><Count label="Glas Wasser" value={Math.round(water / GLASS)} onMinus={() => bump('water', -GLASS)} onPlus={() => bump('water', GLASS)} /></div>
             <Bar value={water} max={goal.water} label="Wasser" />
-            <div className="intake"><div><b><Num>{num(fruit)}</Num><em> / {num(goal.fruit)}</em></b><span>Portionen Obst, je eine Handvoll</span></div><Count label="Portion Obst" value={fruit} onMinus={() => bump('fruit', -1)} onPlus={() => bump('fruit', 1)} /></div>
+            <div className="intake"><div><b><Num pop>{num(fruit)}</Num><em> / {num(goal.fruit)}</em></b><span>Portionen Obst, je eine Handvoll</span></div><Count label="Portion Obst" value={fruit} onMinus={() => bump('fruit', -1)} onPlus={() => bump('fruit', 1)} /></div>
             <Bar value={fruit} max={goal.fruit} label="Obst" />
           </Card>
         </div>
@@ -111,7 +112,7 @@ function Amount({ food, grams, action, onDone }: { food: F; grams: number; actio
 }
 
 const same = (a: F, b: F) => a.name === b.name && a.brand === b.brand && a.kcal === b.kcal
-const bare = ({ name, brand, kcal, protein, carbs, portion }: F): F => ({ name, brand, kcal, protein, carbs, portion })
+const bare = ({ name, brand, kcal, protein, carbs, portion, code }: F): F => ({ name, brand, kcal, protein, carbs, portion, ...(code && { code }) })
 
 function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, grams: number) => void; onClose: () => void }) {
   const store = useStore()
@@ -120,7 +121,8 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
   const [q, setQ] = useState('')
   const [web, setWeb] = useState<{ q: string; hits: F[]; state: 'ok' | 'busy' | 'error' }>({ q: '', hits: [], state: 'ok' })
   const [pick, setPick] = useState<F | null>(null)
-  const [own, setOwn] = useState(false)
+  const [own, setOwn] = useState<{ name: string; code?: string } | null>(null)
+  const [scan, setScan] = useState(false)
   const term = q.trim()
 
   useEffect(() => {
@@ -158,12 +160,28 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
       <button className="btn" onClick={() => setPick(null)}>Zurück zur Suche</button>
     </Sheet>
   )
-  if (own) return <Sheet key="own" title="Eigenes Lebensmittel" onClose={onClose}><Own name={term} onBack={() => setOwn(false)} onSave={(f) => { store.set(`fav/${uid()}`, f); setOwn(false); setPick(f) }} /></Sheet>
+  if (own) return <Sheet key="own" title="Eigenes Lebensmittel" onClose={onClose}><Own name={own.name} code={own.code} onBack={() => setOwn(null)} onSave={(f) => { store.set(`fav/${uid()}`, f); setOwn(null); setPick(f) }} /></Sheet>
+  if (scan) return (
+    <Sheet key="scan" title="Strichcode scannen" onClose={onClose}>
+      <Scan
+        known={(code) => {
+          const last = [...eaten].sort((a, b) => b.data.at - a.data.at).find((e) => e.data.code === code)?.data
+          const mine = favs.find((v) => v.data.code === code)?.data ?? last
+          return mine && { ...bare(mine), portion: last?.grams ?? mine.portion }
+        }}
+        onFood={(food) => { setScan(false); setPick(food) }}
+        onUnknown={(code, name) => { setScan(false); setOwn({ code, name }) }}
+        onBack={() => setScan(false)} />
+    </Sheet>
+  )
   const f = favs.map((x) => x.data).filter((x) => matches(x, term))
   const base = term ? BASICS.filter((x) => matches(x, term)).slice(0, 8) : []
   return (
     <Sheet key="search" tall title={title} onClose={onClose}>
-      <input type="search" data-autofocus aria-label="Lebensmittel suchen" placeholder="Lebensmittel suchen" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="search">
+        <input type="search" data-autofocus aria-label="Lebensmittel suchen" placeholder="Lebensmittel suchen" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="button" className="round accent" aria-label="Strichcode scannen" onClick={() => setScan(true)}><ScanIcon /></button>
+      </div>
       {list('Favoriten', f)}
       {!term && list('Zuletzt gegessen', recent)}
       {list('Grundnahrungsmittel', base)}
@@ -173,17 +191,18 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
       {web.state === 'ok' && web.q !== '' && !web.hits.length && !base.length && !f.length && <p className="empty">Nichts gefunden. Leg es mit den Werten von der Packung selbst an.</p>}
       {!term && !f.length && !recent.length && <p className="empty">Such nach einem Lebensmittel oder einer Marke. Mit dem Stern merkst du dir, was du oft isst.</p>}
       {term && <small className="muted">Produktdaten: Open Food Facts</small>}
-      <div className="sheet-foot"><button className="btn" onClick={() => setOwn(true)}>Eigenes Lebensmittel anlegen</button></div>
+      <div className="sheet-foot"><button className="btn" onClick={() => setOwn({ name: term })}>Eigenes Lebensmittel anlegen</button></div>
     </Sheet>
   )
 }
 
-function Own({ name: n0, onSave, onBack }: { name: string; onSave: (f: F) => void; onBack: () => void }) {
+function Own({ name: n0, code, onSave, onBack }: { name: string; code?: string; onSave: (f: F) => void; onBack: () => void }) {
   const [name, setName] = useState(n0)
   const [v, setV] = useState<{ kcal: number | null; protein: number | null; carbs: number | null }>({ kcal: null, protein: null, carbs: null })
   const ok = !!name.trim() && v.kcal !== null && v.kcal >= 0 && (v.protein ?? 0) >= 0 && (v.carbs ?? 0) >= 0
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ name: name.trim(), kcal: v.kcal!, protein: v.protein ?? 0, carbs: v.carbs ?? 0 }) }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ name: name.trim(), kcal: v.kcal!, protein: v.protein ?? 0, carbs: v.carbs ?? 0, ...(code && { code }) }) }}>
+      {code && <p className="note">Für dieses Produkt gibt es noch keine Nährwerte. Trag sie einmal ein, beim nächsten Scan kennt ASCEND es.</p>}
       <Field label="Name"><input data-autofocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <p className="note">Werte je 100 g</p>
       <Field label="Kalorien"><NumInput value={v.kcal} suffix="kcal" onChange={(kcal) => setV({ ...v, kcal })} /></Field>

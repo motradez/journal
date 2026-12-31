@@ -1,3 +1,5 @@
+import { places } from '../ui/motion'
+import { even, readProduct, validCode } from './barcode'
 import { codeIn } from './community'
 import { clean, daysOf, duel, only, recentPeriods, statsFor, type Part } from './compare'
 import { guess, MODELS, modelOf } from './models'
@@ -333,5 +335,46 @@ describe('Community', () => {
   it('Zeiträume am Jahreswechsel', () => {
     expect(recentPeriods('2027-01-02')).toEqual(['2026-W53', '2026-W52', '2026-W51', '2026-W50', '2026-W49', '2027-01', '2026-12', '2026-11'])
     expect(daysOf('2026-W53')).toHaveLength(7)
+  })
+})
+
+describe('Strichcode', () => {
+  it('prüft die Prüfziffer und füllt UPC auf', () => {
+    expect(validCode('3017620422003')).toBe('3017620422003')
+    expect(validCode(' 3017 6204-22003 ')).toBe('3017620422003')
+    expect(validCode('20724696')).toBe('20724696')
+    expect(validCode('049000006346')).toBe('0049000006346')
+    for (const x of ['3017620422004', '00000000', '123', 'abc', '', '30176204220031']) expect(validCode(x)).toBeNull()
+  })
+  it('gleicht Schatten aus und lässt leere Flächen weiß', () => {
+    const w = 80, h = 40, img = new Uint8ClampedArray(w * h * 4)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) img.fill((x % 8 < 4 ? 20 : 90) + (x >= 40 ? 60 : 0), (y * w + x) * 4, (y * w + x) * 4 + 3)
+    const out = even(img, w, h), at = (x: number) => out[x * 4]
+    for (const x of [1, 9, 73]) expect(at(x)).toBeLessThan(128)
+    for (const x of [5, 13, 77]) expect(at(x)).toBeGreaterThan(128)
+    expect([...even(new Uint8ClampedArray(1600 * 4).fill(100), 40, 40)].every((v) => v === 255)).toBe(true)
+  })
+  it('liest Name, Nährwerte und Portion', () => {
+    expect(readProduct({ product_name: 'Cola', brands: 'Coca', nutriments: { 'energy-kcal_100g': 42, proteins_100g: 0, carbohydrates_100g: 10.6 }, serving_quantity: '330' }, '5449000000996'))
+      .toEqual({ food: { name: 'Cola', brand: 'Coca', kcal: 42, protein: 0, carbs: 10.6, portion: 330, code: '5449000000996' } })
+  })
+  it('rechnet kJ um und meldet fehlende Nährwerte mit Namen', () => {
+    expect(readProduct({ product_name: 'A', nutriments: { energy_100g: 418.4 } }, '1').food?.kcal).toBe(100)
+    expect(readProduct({ product_name: 'Nur Name', nutriments: {} }, '1')).toEqual({ food: null, name: 'Nur Name' })
+    expect(readProduct(undefined, '1')).toEqual({ food: null, name: '' })
+  })
+})
+
+describe('Rollende Zahlen', () => {
+  const at = (t: string) => Object.fromEntries(places(t))
+  it('richtet Stellen am Komma aus', () => {
+    expect(at('0,5 l').ganz1).toBe('0')
+    expect(at('0,75 l')).toMatchObject({ ganz1: '0', komma0: ',', komma1: '7', komma2: '5', nach1: ' ', nach2: 'l' })
+    expect(at('1 l')).toEqual({ ganz1: '1', nach1: ' ', nach2: 'l' })
+    expect(at('10')).toEqual({ ganz2: '1', ganz1: '0' })
+    expect(at('+1.250,50 €')).toMatchObject({ vor0: '+', ganz1: '0', komma1: '5' })
+  })
+  it('jede Stelle hat einen eigenen Namen', () => {
+    for (const t of ['0/3', '–', '−12,5 %', '1.250', '']) expect(new Set(places(t).map(([k]) => k)).size).toBe([...t].length)
   })
 })
