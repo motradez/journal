@@ -4,14 +4,14 @@ import { dropMemory, loadMemories, saveMemory, type Friend, type Memory } from '
 import { fmtWeek } from '../lib/dates'
 import { tr } from '../lib/lang'
 import { shrink } from '../lib/photo'
-import { Plus } from '../ui/icons'
+import { Left, Plus, Right } from '../ui/icons'
 import { Area, Card, DeleteButton, Field, Sheet } from '../ui/ui'
 import { offerUndo } from '../ui/undo'
 
 const failed = () => tr('Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.')
 
 /** Erinnerung der Woche. `fresh` wechselt, sobald die Community neu geladen hat. */
-export function Memories({ me, week, friends, fresh }: { me: string; week: string; friends: Friend[]; fresh: unknown }) {
+export function Memories({ me, week, friends, fresh, onWeek, latest }: { me: string; week: string; friends: Friend[]; fresh: unknown; onWeek: (n: 1 | -1) => void; latest: boolean }) {
   const [data, setData] = useState<{ week: string; list: Memory[] } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [edit, setEdit] = useState(false)
@@ -26,25 +26,28 @@ export function Memories({ me, week, friends, fresh }: { me: string; week: strin
   const mine = data?.list.find((m) => m.user_id === me)
   const strip = useRef<HTMLUListElement>(null)
   useEffect(() => { strip.current?.scrollTo({ left: 0 }) }, [mine?.tag]) // das eigene Foto steht vorn
-  if (data?.week !== week) return null
+  if (!data) return null
 
   const all = [...(mine ? [{ ...mine, name: tr('Du') }] : []), ...friends.flatMap((f) => data.list.filter((m) => m.user_id === f.user_id).map((m) => ({ ...m, name: f.name })))]
   const shown = all.find((m) => m.user_id === open)
   const alt = (m: { user_id: string; name: string }) => (m.user_id === me ? tr('Foto von dir') : tr('Foto von {0}', m.name))
   return (
-    <Card title={tr('Erinnerung der Woche')}>
+    <Card>
+      {/* Woche und Fotos wechseln zusammen, sobald die Fotos da sind. */}
+      <header className="card-head"><div><h2>{tr('Erinnerung der Woche')}</h2><p className="muted">{fmtWeek(data.week)}</p></div>
+        <div className="stepper-btns"><button className="round" aria-label={tr('Zurück')} onClick={() => onWeek(-1)}><Left /></button><button className="round" aria-label={tr('Weiter')} disabled={latest} onClick={() => onWeek(1)}><Right /></button></div></header>
       {all.length === 0 && <p className="empty">{tr('Teile ein Foto und ein paar Worte. Welcher Moment soll von dieser Woche bleiben?')}</p>}
       {all.length > 0 && <ul className="memories" ref={strip}>{all.map((m) => (
         <li key={m.user_id}><button onClick={() => (m.user_id === me ? setEdit(true) : setOpen(m.user_id))}><img src={m.photo} alt={alt(m)} /><b>{m.name}</b>{m.text && <span>{m.text}</span>}</button></li>
       ))}</ul>}
       {!mine && <button className="btn add" onClick={() => setEdit(true)}><Plus />{tr('Erinnerung teilen')}</button>}
       <AnimatePresence>
-        {edit && <Editor key="edit" me={me} week={week} mine={mine} onClose={() => setEdit(false)} onSaved={load} />}
+        {edit && <Editor key="edit" me={me} week={data.week} mine={mine} onClose={() => setEdit(false)} onSaved={load} />}
         {shown && (
           <Sheet key="show" title={shown.name} onClose={() => setOpen(null)}>
             <img className="memory-photo" src={shown.photo} alt={alt(shown)} />
             {shown.text && <p className="memory-text">{shown.text}</p>}
-            <p className="muted">{fmtWeek(week)}</p>
+            <p className="muted">{fmtWeek(data.week)}</p>
           </Sheet>
         )}
       </AnimatePresence>

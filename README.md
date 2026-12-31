@@ -47,7 +47,7 @@ Gesendet werden nur Monatssummen je Kategorie und Budgets.
 Reihenfolge einhalten, sonst kann sich kurz jeder ein Konto anlegen:
 1. Im **SQL Editor** den Inhalt von `supabase/community.sql` ausführen. Ab dann entsteht ein Konto nur noch mit einer E-Mail, die du freigegeben hast. Freigeben darf das älteste Konto, die Abfrage am Ende zeigt dessen E-Mail.
 2. Unter **Authentication** neue Registrierungen erlauben und die E-Mail-Bestätigung abschalten.
-3. In der App unter **Community** einen Namen eintragen, die E-Mail des Freundes freigeben und ihm die Adresse der App schicken. Danach findet ihr euch über die Suche, oder du schickst einen Einladungslink, der euch gleich verbindet.
+3. In der App unter **Community** einen Namen eintragen, dann in den **Einstellungen** die E-Mail des Freundes freigeben und ihm die Adresse der App schicken. Danach findet ihr euch über die Suche, oder du schickst einen Einladungslink, der euch gleich verbindet.
 
 Freunde sehen nur Summen je Woche und Monat und das Foto mit Text, das du als Erinnerung der Woche teilst, und deine Beiträge im Feed, nie Einträge oder Finanzen. Freunde mit Konto findest du über E-Mail oder Kontoname, sie müssen die Anfrage annehmen. Neue Beiträge gibt es sonntags von 15 Uhr bis Mitternacht, Berliner Zeit. Gab es die Community schon in einer älteren Fassung, führe `supabase/community.sql` einfach noch einmal aus. Wer die Datenbank betreibt, kann technisch alles lesen. Ohne eigenen E-Mail-Dienst können Freunde ein vergessenes Passwort nicht selbst zurücksetzen.
 

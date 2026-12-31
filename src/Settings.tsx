@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Access } from './Access'
 import { useStore } from './lib/data'
 import { today } from './lib/dates'
 import { supabase } from './lib/supabase'
@@ -39,6 +40,7 @@ export function Settings({ email, sync, onSync, onClose }: { email: string | nul
           <div className="row"><span>{tr('Synchronisierung')}</span><span className="muted">{sync === 'error' ? tr('Keine Verbindung') : sync === 'busy' ? tr('Läuft …') : open ? tr('{0} offen', open) : tr('Aktuell')}</span></div>
           <button className="btn" onClick={() => void onSync()}>{tr('Jetzt synchronisieren')}</button>
           <ChangePassword email={email} />
+          <Access />
         </>
       ) : (
         <p className="note">{tr('Noch keine Datenbank verbunden. Deine Einträge liegen nur in diesem Browser. Sobald Supabase eingerichtet ist und du dich anmeldest, werden sie übernommen.')}</p>

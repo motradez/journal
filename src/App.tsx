@@ -8,15 +8,14 @@ import { Sync, type SyncState } from './lib/sync'
 import { Login } from './Login'
 import { Settings } from './Settings'
 import { Community } from './tabs/Community'
-import { Finance } from './tabs/Finance'
 import { Food } from './tabs/Food'
 import { Journal } from './tabs/Journal'
 import { Goals } from './tabs/Goals'
-import { Trading } from './tabs/Trading'
+import { Money } from './tabs/Money'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Slide } from './ui/motion'
 import { UndoToast } from './ui/undo'
-import { FinanceIcon, FoodIcon, Gear, GoalIcon, JournalIcon, PeopleIcon, TradeIcon } from './ui/icons'
+import { DollarIcon, FoodIcon, Gear, GoalIcon, JournalIcon, PeopleIcon } from './ui/icons'
 import { tr } from './lib/lang'
 
 type User = { id: string; email: string | null }
@@ -59,12 +58,11 @@ export function App() {
   return <Main key={user?.id ?? 'local'} user={supabase ? user : null} />
 }
 
-type Tab = 'journal' | 'goals' | 'trading' | 'finance' | 'food' | 'community'
+type Tab = 'journal' | 'goals' | 'money' | 'food' | 'community'
 const TABS: [Tab, string, () => ReactNode][] = [
   ['goals', tr('Ziele'), GoalIcon],
   ['journal', 'Journal', JournalIcon],
-  ['trading', 'Trading', TradeIcon],
-  ['finance', tr('Finanzen'), FinanceIcon],
+  ['money', '$', DollarIcon],
   ['food', tr('Ernährung'), FoodIcon],
   ['community', 'Community', PeopleIcon],
 ]
@@ -72,7 +70,7 @@ const TABS: [Tab, string, () => ReactNode][] = [
 function Main({ user }: { user: User | null }) {
   const [store] = useState(() => new Store(localStorage, user?.id ?? 'local'))
   const [state, setState] = useState<SyncState>('idle')
-  const [tab, setTab] = useState<Tab>(() => (pendingInvite() && 'community') || (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
+  const [tab, setTab] = useState<Tab>(() => (pendingInvite() && 'community') || TABS.find(([t]) => t === sessionStorage.getItem('journal:tab'))?.[0] || 'journal')
   const [settings, setSettings] = useState(false)
   const [day, setDay] = useState(today)
   const sync = useRef<Sync | null>(null)
@@ -126,7 +124,7 @@ function Main({ user }: { user: User | null }) {
     setTab(t)
     scrollTo(0, 0)
   }
-  const View = { journal: Journal, goals: Goals, trading: Trading, finance: Finance, food: Food, community: Community }[tab]
+  const View = { journal: Journal, goals: Goals, money: Money, food: Food, community: Community }[tab]
   const at = TABS.findIndex(([t]) => t === tab)
   return (
     <StoreCtx value={store}>
@@ -141,7 +139,7 @@ function Main({ user }: { user: User | null }) {
       <nav className="tabs" aria-label={tr('Bereiche')}>
         <span className="tabs-thumb" style={{ width: `calc((100% - 2 * var(--side)) / ${TABS.length})`, transform: `translateX(${at * 100}%)` }} />
         {TABS.map(([t, label, Icon]) => (
-          <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => pick(t)}><Icon /><span>{label}</span></button>
+          <button key={t} aria-current={t === tab ? 'page' : undefined} aria-label={t === 'money' ? tr('Trading und Finanzen') : undefined} onClick={() => pick(t)}><Icon />{label !== '$' && <span>{label}</span>}</button>
         ))}
       </nav>
       <AnimatePresence>{settings && <Settings email={user?.email ?? null} sync={state} onSync={run} onClose={() => setSettings(false)} />}</AnimatePresence>

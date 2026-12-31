@@ -1,7 +1,7 @@
 import { places } from '../ui/motion'
 import { even, readProduct, validCode } from './barcode'
 import { codeIn } from './community'
-import { clean, daysOf, duel, only, recentPeriods, statsFor, type Part } from './compare'
+import { clean, daysOf, only, pointsOf, ranked, recentPeriods, statsFor, sumOf, type Part } from './compare'
 import { guess, MODELS, modelOf } from './models'
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth, monthsOfWeek, weekOf, weekStart } from './dates'
@@ -308,7 +308,7 @@ describe('Community', () => {
       'trade/3': { date: '2027-03-01', pnl: 999, rr: null, side: 'long', at: 0 },
     })
     const r = statsFor(s, ['2027-W10', '2027-03'], now)
-    expect(r['2027-W10']).toEqual({ goals: [2, 3], habits: [1, 1], journal: [1, 2], food: [1, 2], trading: 59.9 })
+    expect(r['2027-W10']).toEqual({ goals: [2, 3], habits: [1, 1, 6], journal: [1, 2], food: [1, 2], trading: 59.9 })
     expect(r['2027-03'].goals).toEqual([2, 3])
     expect(r['2027-03'].trading).toBe(1058.9)
   })
@@ -330,8 +330,24 @@ describe('Community', () => {
     expect(clean({ goals: [3, 2], habits: ['1', 2], journal: [1, 2], food: null, trading: 'viel', fremd: 1 })).toEqual({ journal: [1, 2], food: null })
     expect(clean(null)).toEqual({})
   })
-  it('Duell zählt nur, was beide haben', () => {
-    expect(duel({ goals: [1, 2], habits: [1, 1], trading: -5 }, { goals: [2, 4], habits: [1, 2], trading: 10, food: [1, 1] })).toEqual({ a: 1, b: 1, even: 1 })
+  it('übernimmt Gewohnheiten mit und ohne Wochensumme', () => {
+    expect(clean({ habits: [3, 4, 14] })).toEqual({ habits: [3, 4, 14] })
+    expect(clean({ habits: [3, 4] })).toEqual({ habits: [3, 4] })
+    expect(clean({ habits: [3, 4, 2] })).toEqual({})
+    expect(clean({ goals: [1, 2, 3] })).toEqual({})
+  })
+  it('Punkte: volle Woche 100, ohne Einträge 0, Privates zählt nicht', () => {
+    expect(sumOf(pointsOf({ goals: [21, 21], habits: [35, 35, 35], journal: [7, 7], food: [7, 7], trading: 9999 }, 7))).toBe(100)
+    expect(sumOf(pointsOf(undefined, 3))).toBe(0)
+    expect(pointsOf({ habits: null, journal: [1, 1] }, 1)).toEqual({ goals: 0, habits: 0, journal: 4, food: 0 })
+  })
+  it('Punkte: ein guter Montag ist noch keine ganze Woche', () => {
+    expect(pointsOf({ goals: [3, 3], habits: [5, 5, 35] }, 1)).toEqual({ goals: 4, habits: 4, journal: 0, food: 0 })
+    expect(pointsOf({ habits: [5, 5] }, 1).habits).toBe(4) // Freund mit älterer Version
+    expect(pointsOf({ goals: [30, 40] }, 7).goals).toBe(19)
+  })
+  it('Gleichstand teilt sich den Platz', () => {
+    expect(ranked([{ value: 1 }, { value: 5 }, { value: 5 }, { value: -2 }]).map((x) => [x.value, x.rank])).toEqual([[5, 1], [5, 1], [1, 3], [-2, 4]])
   })
   it('findet den Code im Link', () => {
     const c = '0f8fad5b-d9cb-469f-a165-70867728950e'

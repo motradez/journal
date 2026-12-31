@@ -9,7 +9,9 @@ export const SHARES = ['goals', 'habits', 'journal', 'food', 'trading'] as const
 export type Share = (typeof SHARES)[number]
 /** Geschafft von möglich; null heißt: nichts eingetragen. Fehlt ein Schlüssel, ist er nicht freigegeben. */
 export type Part = [done: number, of: number] | null
-export type Stats = { goals?: Part; habits?: Part; journal?: Part; food?: Part; trading?: number | null }
+/** Bei Gewohnheiten steht an dritter Stelle, wie oft sie im ganzen Zeitraum fällig sind. */
+export type Habits = [done: number, of: number, due?: number] | null
+export type Stats = { goals?: Part; habits?: Habits; journal?: Part; food?: Part; trading?: number | null }
 
 export const daysOf = (period: string) => {
   const week = period.includes('W')
@@ -65,7 +67,7 @@ export function statsFor(store: Store, periods: string[], now: string): Record<s
     const mine = trades.filter((t) => t.data.date >= all[0] && t.data.date <= all[all.length - 1])
     return [period, {
       goals: planned.length ? [planned.filter((g) => g.done).length, planned.length] : null,
-      habits: h.length ? [h.reduce((s, x) => s + x[0], 0), h.reduce((s, x) => s + x[1], 0)] : null,
+      habits: h.length ? [h.reduce((s, x) => s + x[0], 0), h.reduce((s, x) => s + x[1], 0), habits.reduce((s, x) => s + all.filter((d) => isDue(x.data, d)).length, 0)] : null,
       journal: count(days, (d) => written.has(d)),
       food: aim?.kcal ? count(days, fed) : null,
       trading: mine.length ? round2(mine.reduce((s, t) => s + t.data.pnl, 0)) : null,
@@ -84,22 +86,34 @@ export function clean(raw: unknown): Stats {
     const v = o[k]
     if (k === 'trading') { if (v === null || n(v)) out[k] = v }
     else if (v === null) out[k] = null
+    else if (k === 'habits' && Array.isArray(v) && v.length === 3 && v.every(n) && v[1] > 0 && v[0] >= 0 && v[0] <= v[1] && v[1] <= v[2]) out[k] = [v[0], v[1], v[2]]
     else if (Array.isArray(v) && v.length === 2 && v.every(n) && v[1] > 0 && v[0] >= 0 && v[0] <= v[1]) out[k] = [v[0], v[1]]
   }
   return out
 }
 
-/** Zahl zum Vergleichen; null, wenn privat oder nichts eingetragen. */
+/** Zahl zum Vergleichen: Anteil, Tage oder Euro; null, wenn privat oder nichts eingetragen. */
 export const worth = (s: Stats, k: Share): number | null => {
   const v = s[k]
-  return v == null ? null : typeof v === 'number' ? v : v[0] / v[1]
+  return v == null ? null : typeof v === 'number' ? v : k === 'journal' || k === 'food' ? v[0] : v[0] / v[1]
 }
-/** Kategorien, in denen beide etwas haben: wie oft führt a, wie oft b? */
-export function duel(a: Stats, b: Stats) {
-  const r = { a: 0, b: 0, even: 0 }
-  for (const k of SHARES) {
-    const x = worth(a, k), y = worth(b, k)
-    if (x !== null && y !== null) r[x > y ? 'a' : x < y ? 'b' : 'even']++
-  }
-  return r
+
+export type Points = { goals: number; habits: number; journal: number; food: number }
+/** Drei Tagesziele an sieben Tagen. Wer weniger plant, kommt mit Zielen nicht auf die vollen Punkte. */
+const FULL = 21
+/**
+ * Punkte im Weekly Race: je Bereich 0 bis 25, gemessen an der ganzen Woche. So wächst der Stand mit jedem Tag.
+ * `day` ist der wievielte Tag der Woche; das braucht nur, wer noch eine Version ohne Wochensumme der Gewohnheiten hat.
+ */
+export function pointsOf(s: Stats | undefined, day: number): Points {
+  const p = (done: number, of: number) => Math.round(25 * Math.min(1, done / of))
+  const { goals: g, habits: h, journal: j, food: f } = s ?? {}
+  return { goals: g ? p(g[0], Math.max(g[1], FULL)) : 0, habits: h ? p(h[0], h[2] ?? (h[1] * 7) / day) : 0, journal: j ? p(j[0], 7) : 0, food: f ? p(f[0], 7) : 0 }
+}
+export const sumOf = (p: Points) => p.goals + p.habits + p.journal + p.food
+
+/** Sortiert nach `value`; wer gleich viel hat, teilt sich den Platz. */
+export function ranked<T extends { value: number }>(list: T[]): (T & { rank: number })[] {
+  const all = [...list].sort((a, b) => b.value - a.value)
+  return all.map((x) => ({ ...x, rank: all.findIndex((y) => y.value === x.value) + 1 }))
 }

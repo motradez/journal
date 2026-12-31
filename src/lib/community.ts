@@ -1,10 +1,11 @@
 import { clean, only, recentPeriods, statsFor, type Share, type Stats } from './compare'
 import { today } from './dates'
+import { tr } from './lang'
 import type { Store } from './store'
 import { supabase } from './supabase'
 
 export type Profile = { user_id: string; name: string; share: Share[]; handle?: string }
-export type Friend = Profile & { stats: Stats | null }
+export type Friend = Profile & { stats: Record<string, Stats> }
 
 const INVITE = 'journal:invite'
 const CODE = /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i
@@ -35,6 +36,10 @@ export const ok = <T,>({ data, error }: { data: T; error: { message: string; cod
 /** Die Tabellen gibt es noch nicht: supabase/community.sql wurde nicht ausgeführt. */
 export const notSetUp = (e: unknown) => ['PGRST205', 'PGRST202', '42P01'].includes((e as { code?: string })?.code ?? '')
 
+export const problem = (e: unknown) =>
+  /invite invalid/.test((e as Error)?.message) ? tr('Diese Einladung ist abgelaufen, schon benutzt oder deine eigene. Frag nach einem neuen Link.')
+  : tr('Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.')
+
 export const inviteName = async (code: string) => ok(await supabase!.rpc('invite_name', { invite: code })) as string | null
 export const acceptInvite = async (code: string) => void ok(await supabase!.rpc('accept_invite', { invite: code }))
 export const createInvite = async (me: string) => (ok(await supabase!.from('invites').insert({ owner: me }).select('code').single()) as { code: string }).code
@@ -51,17 +56,18 @@ export const allowEmail = async (email: string) => {
 }
 export const forbidEmail = async (email: string) => void ok(await supabase!.from('allowed_emails').delete().eq('email', email))
 
-export async function loadPeople(me: string, period: string): Promise<{ me: Profile | null; friends: Friend[] }> {
+export async function loadPeople(me: string, periods: string[]): Promise<{ me: Profile | null; friends: Friend[] }> {
   const [people, sums] = await Promise.all([
     // Vor der Aktualisierung der Datenbank gibt es noch keine Kontonamen.
     supabase!.from('profiles').select('user_id,name,share,handle').then((r) => (r.error?.code === '42703' ? supabase!.from('profiles').select('user_id,name,share') : r)),
-    supabase!.from('stats').select('user_id,data').eq('period', period),
+    supabase!.from('stats').select('user_id,period,data').in('period', periods),
   ])
   const all = ok(people) as Profile[]
-  const byId = new Map((ok(sums) as { user_id: string; data: unknown }[]).map((s) => [s.user_id, clean(s.data)]))
+  const byId = new Map<string, Record<string, Stats>>()
+  for (const s of ok(sums) as { user_id: string; period: string; data: unknown }[]) byId.set(s.user_id, { ...byId.get(s.user_id), [s.period]: clean(s.data) })
   return {
     me: all.find((p) => p.user_id === me) ?? null,
-    friends: all.filter((p) => p.user_id !== me).map((p) => ({ ...p, stats: byId.get(p.user_id) ?? null })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
+    friends: all.filter((p) => p.user_id !== me).map((p) => ({ ...p, stats: byId.get(p.user_id) ?? {} })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
   }
 }
 export const createProfile = async (me: string, name: string) => void ok(await supabase!.from('profiles').insert({ user_id: me, name }))

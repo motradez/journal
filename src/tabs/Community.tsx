@@ -1,20 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { acceptInvite, allowEmail, codeIn, createInvite, createProfile, dropInvite, endFriendship, forbidEmail, inviteLink, inviteName, loadAllowed, loadPeople, notSetUp, pendingInvite, publish, saveProfile, type Allowed, type Friend, type Profile } from '../lib/community'
-import { duel, SHARES, statsFor, worth, type Share, type Stats } from '../lib/compare'
+import { acceptInvite, codeIn, createInvite, createProfile, dropInvite, inviteLink, inviteName, loadPeople, notSetUp, pendingInvite, problem, publish, saveProfile, type Friend, type Profile } from '../lib/community'
+import { SHARES, statsFor, type Share } from '../lib/compare'
 import { useList, useStore } from '../lib/data'
-import { addDays, addMonths, fmtMonth, fmtWeek, monthOf, today, weekOf } from '../lib/dates'
-import { signed } from '../lib/num'
+import { addDays, fmtMonth, fmtWeek, monthOf, today, weekOf } from '../lib/dates'
 import { supabase, storedUser } from '../lib/supabase'
-import { Close, Left, Plus, Right } from '../ui/icons'
 import { Slide } from '../ui/motion'
 import { Card, Field, Segmented, Sheet, Tick, touch } from '../ui/ui'
 import { tr } from '../lib/lang'
+import { Compete, NAMES, players, Versus } from './Compete'
 import { Feed } from './Feed'
 import { Asks, Find } from './Friends'
 import { Memories } from './Memories'
 
-const NAMES: Record<Share, string> = { goals: tr('Ziele'), habits: tr('Gewohnheiten'), journal: 'Journal', food: tr('Ernährung'), trading: 'Trading' }
 const WHAT: Record<Share, string> = {
   goals: tr('Geschaffte von geplanten Zielen'),
   habits: tr('Abgehakte von fälligen Gewohnheiten'),
@@ -22,22 +20,9 @@ const WHAT: Record<Share, string> = {
   food: tr('Tage im Kalorien- und Proteinziel'),
   trading: tr('Dein PnL in Euro'),
 }
-const COUNTS: Share[] = ['journal', 'food']
-type Span = 'feed' | 'week' | 'month'
-
-const show = (k: Share, s: Stats | null): string => {
-  if (!s) return '–'
-  if (!(k in s)) return tr('Privat')
-  const v = s[k]
-  if (v == null) return '–'
-  if (typeof v === 'number') return signed(v)
-  return COUNTS.includes(k) ? `${v[0]}/${v[1]}` : Math.round((v[0] / v[1]) * 100) + tr(' %')
-}
-const problem = (e: unknown) =>
-  /invite invalid/.test((e as Error)?.message) ? tr('Diese Einladung ist abgelaufen, schon benutzt oder deine eigene. Frag nach einem neuen Link.')
-  : tr('Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.')
-
-const Avatar = ({ name }: { name: string }) => <span className="avatar" aria-hidden="true">{[...name.trim()][0]?.toUpperCase()}</span>
+type View = 'feed' | 'compete'
+const WEEKS = 7 // diese Woche und sechs davor für die Hall of Fame
+const periodsOf = (now: string) => [...Array.from({ length: WEEKS }, (_, n) => weekOf(addDays(now, -7 * n))), monthOf(now)]
 
 export function Community() {
   const me = supabase ? storedUser()?.id : undefined
@@ -50,27 +35,22 @@ function Members({ me }: { me: string }) {
   const store = useStore()
   useList('') // rechnet die eigenen Zahlen bei jeder Änderung neu
   const now = today()
-  const [span, setSpan] = useState<Span>('feed')
-  const [back, setBack] = useState(0)
-  const period = span === 'month' ? addMonths(monthOf(now), -back) : weekOf(addDays(now, -7 * back))
-  const [data, setData] = useState<{ period: string; me: Profile | null; friends: Friend[] } | null>(null)
+  const [view, setView] = useState<View>('feed')
+  const [back, setBack] = useState(0) // Wochen zurück bei den Erinnerungen
+  const [data, setData] = useState<{ me: Profile | null; friends: Friend[] } | null>(null)
   const [state, setState] = useState<'load' | 'ok' | 'offline' | 'missing'>('load')
   const [invite, setInvite] = useState(pendingInvite)
   const [sheet, setSheet] = useState<'invite' | 'share' | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
-  const latest = useRef('')
+  const [open, setOpen] = useState<{ user: string; period: string } | null>(null)
 
   const load = useCallback(async () => {
-    latest.current = period
     try {
-      const d = await loadPeople(me, period)
-      if (latest.current !== period) return
-      setData({ period, ...d })
+      setData(await loadPeople(me, periodsOf(today())))
       setState('ok')
     } catch (e) {
-      if (latest.current === period) setState(notSetUp(e) ? 'missing' : 'offline')
+      setState(notSetUp(e) ? 'missing' : 'offline')
     }
-  }, [me, period])
+  }, [me])
   useEffect(() => {
     void load()
     const wake = () => document.visibilityState === 'visible' && void load()
@@ -84,143 +64,31 @@ function Members({ me }: { me: string }) {
   if (!data.me) return <><Head /><Start me={me} onDone={async () => { await load(); void publish(store, me, true).catch(() => {}) }} /></>
 
   const profile = data.me
-  const mine = statsFor(store, [period], now)[period]
-  // Beim Blättern nie die Zahlen eines anderen Zeitraums zeigen.
-  const friends = data.period === period ? data.friends : data.friends.map((f) => ({ ...f, stats: null }))
-  const friend = friends.find((f) => f.user_id === open)
-  const go = (n: number) => setBack((b) => Math.max(0, b + n))
+  const periods = periodsOf(now), weeks = periods.slice(0, WEEKS), month = periods[WEEKS]
+  const mine = statsFor(store, periods, now)
+  const friends = data.friends
+  const friend = friends.find((f) => f.user_id === open?.user)
   return (
     <>
-      <div className="top"><Segmented<Span> label={tr('Zeitraum')} value={span} onChange={(s) => { setSpan(s); setBack(0); scrollTo(0, 0) }} options={[['feed', 'Feed'], ['week', tr('Woche')], ['month', tr('Monat')]]} /></div>
-      {span !== 'feed' && <div className="stepper">
-        <div><h1>Community</h1><p>{span === 'week' ? fmtWeek(period) : fmtMonth(period)}</p></div>
-        <div className="stepper-btns">
-          <Nav back={back} go={go} />
-        </div>
-      </div>}
+      <div className="top"><Segmented<View> label={tr('Ansicht')} value={view} onChange={(v) => { setView(v); setBack(0); scrollTo(0, 0) }} options={[['feed', 'Feed'], ['compete', 'Compete']]} /></div>
       {state === 'offline' && <p className="note" role="status">{tr('Keine Verbindung. Du siehst den letzten Stand.')}</p>}
       {invite && <Accept code={invite} onDone={() => { dropInvite(); setInvite(null); void load() }} />}
       <Asks fresh={data} onDone={() => void load()} />
-      {span === 'feed' ? <Feed me={me} profile={profile} friends={friends} onFriend={() => setSheet('invite')} onChanged={load} /> : <Slide k={period} className="community">
-        <Card title={tr('Freunde')} action={<button className="link" onClick={() => setSheet('share')}>{tr('Was Freunde sehen')}</button>}>
-          {friends.length === 0 && <p className="empty">{tr('Noch ist hier niemand. Füge jemanden hinzu, dann seht ihr euch gegenseitig.')}</p>}
-          <ul className="rows people">
-            {friends.map((f) => (
-              <li key={f.user_id}><button onClick={() => setOpen(f.user_id)}><Avatar name={f.name} /><span>{f.name}<span>{verdict(mine, f.stats)}</span></span><b><Score a={mine} b={f.stats} /></b></button></li>
-            ))}
-          </ul>
-          <button className="btn add" onClick={() => setSheet('invite')}><Plus />{tr('Freund hinzufügen')}</button>
-        </Card>
-        {span === 'week' && <Memories me={me} week={period} friends={friends} fresh={data} />}
-        {friends.length > 0 && SHARES.map((k) => <Ranking key={k} k={k} mine={mine} secret={!profile.share.includes(k)} friends={friends} />)}
-        <Access />
-      </Slide>}
+      <Slide k={view === 'feed' ? 0 : 1}>
+        {view === 'feed' ? <Feed me={me} profile={profile} friends={friends} onFriend={() => setSheet('invite')} onChanged={load}
+          memories={<Memories me={me} week={weekOf(addDays(now, -7 * back))} friends={friends} fresh={data} onWeek={(n) => setBack((b) => Math.max(0, b - n))} latest={!back} />} /> : (
+          <Compete all={players(me, profile.name, mine, profile.share, friends)} weeks={weeks} month={month} now={now} mine={mine} share={profile.share} onOpen={(user, period) => setOpen({ user, period })}>
+            {friends.length === 0 && <Card title={tr('Freunde')}><p className="empty">{tr('Noch ist hier niemand. Füge im Feed oben rechts jemanden hinzu, dann tretet ihr gegeneinander an.')}</p></Card>}
+            <button className="btn" onClick={() => setSheet('share')}>{tr('Was Freunde sehen')}</button>
+          </Compete>
+        )}
+      </Slide>
       <AnimatePresence>
         {sheet === 'invite' && <InviteSheet key="invite" me={me} onClose={() => setSheet(null)} onJoined={() => { setSheet(null); void load() }} onFriend={() => void load()} />}
         {sheet === 'share' && <ShareSheet key="share" me={me} profile={profile} onClose={() => setSheet(null)} onSaved={async () => { await publish(store, me, true); await load() }} />}
-        {friend && <Versus key="versus" me={me} mine={mine} share={profile.share} friend={friend} onClose={() => setOpen(null)} onEnded={() => { setOpen(null); void load() }} when={span === 'week' ? fmtWeek(period) : fmtMonth(period)} />}
+        {friend && <Versus key="versus" me={me} mine={mine[open!.period]} theirs={friend.stats[open!.period]} share={profile.share} friend={friend} onClose={() => setOpen(null)} onEnded={() => { setOpen(null); void load() }} when={open!.period.includes('W') ? fmtWeek(open!.period) : fmtMonth(open!.period)} />}
       </AnimatePresence>
     </>
-  )
-}
-
-/** Nur beim Betreiber der App: Wer ein Konto anlegen darf. */
-function Access() {
-  const [list, setList] = useState<Allowed[] | null>(null)
-  const [email, setEmail] = useState('')
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-  const run = async (f: () => Promise<void>) => {
-    setBusy(true); setErr('')
-    try { await f(); setList(await loadAllowed()) } catch (e) { setErr(problem(e)) }
-    setBusy(false)
-  }
-  useEffect(() => { loadAllowed().then(setList, () => {}) }, [])
-  if (!list) return null
-  return (
-    <Card title={tr('Wer ein Konto anlegen darf')}>
-      <p className="muted">{tr('Mit diesen E-Mails kann man auf der Anmeldeseite ein Konto anlegen, ein Link ist nicht nötig. Die Liste siehst nur du.')}</p>
-      <form className="allow" onSubmit={(e) => { e.preventDefault(); void run(async () => { await allowEmail(email); setEmail('') }) }}>
-        <Field label={tr('E-Mail freigeben')}><input type="email" required maxLength={254} autoComplete="off" autoCapitalize="none" placeholder={tr('name@beispiel.de')} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <button className="btn" disabled={busy || !email.trim()}>{tr('Freigeben')}</button>
-      </form>
-      {err && <p className="error" role="alert">{err}</p>}
-      <ul className="sharing allowed">
-        {list.map((a) => (
-          <li key={a.email}><div><b>{a.email}</b><span>{a.joined ? tr('Hat ein Konto') : tr('Freigegeben, noch kein Konto')}</span></div>
-            {!a.joined && <button className="ghost" disabled={busy} aria-label={tr('{0} nicht mehr freigeben', a.email)} onClick={() => void run(() => forbidEmail(a.email))}><Close /></button>}</li>
-        ))}
-      </ul>
-    </Card>
-  )
-}
-
-function Nav({ back, go }: { back: number; go: (n: number) => void }) {
-  return (
-    <>
-      {back > 0 && <button className="pill" onClick={() => go(-back)}>{tr('Heute')}</button>}
-      <button className="round" aria-label={tr('Zurück')} onClick={() => go(1)}><Left /></button>
-      <button className="round" aria-label={tr('Weiter')} disabled={!back} onClick={() => go(-1)}><Right /></button>
-    </>
-  )
-}
-
-const verdict = (mine: Stats, s: Stats | null) => {
-  if (!s) return tr('Noch nichts in diesem Zeitraum')
-  const { a, b, even } = duel(mine, s)
-  return a + b + even === 0 ? tr('Noch nichts zu vergleichen') : a > b ? tr('Du liegst vorn') : a < b ? tr('Liegt vorn') : tr('Gleichauf')
-}
-function Score({ a, b }: { a: Stats; b: Stats | null }) {
-  const d = b && duel(a, b)
-  return d && d.a + d.b + d.even > 0 ? <span aria-label={tr('Du {0}, dein Freund {1}', d.a, d.b)}>{d.a} : {d.b}</span> : null
-}
-
-function Ranking({ k, mine, secret, friends }: { k: Share; mine: Stats; secret: boolean; friends: Friend[] }) {
-  const all = [{ id: 'me', name: tr('Du'), s: mine as Stats | null }, ...friends.map((f) => ({ id: f.user_id, name: f.name, s: f.stats }))]
-    .map((p) => ({ ...p, v: p.s && worth(p.s, k) }))
-    .sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0)
-  const max = Math.max(...all.map((p) => Math.abs(p.v ?? 0)), k === 'trading' ? 0 : 1)
-  return (
-    <Card title={NAMES[k]} action={secret && <span className="muted">{tr('Deins sieht niemand')}</span>}>
-      <ol className="ranking">
-        {all.map((p) => (
-          <li key={p.id} className={p.id === 'me' ? 'me' : ''}>
-            <p><span>{p.name}</span><b className={k === 'trading' && p.v ? (p.v > 0 ? 'gain' : 'loss') : ''}>{show(k, p.s)}</b></p>
-            <div className={`bar ${(p.v ?? 0) < 0 ? 'loss' : 'accent'}`} aria-hidden="true"><span style={{ transform: `scaleX(${max ? Math.abs(p.v ?? 0) / max : 0})` }} /></div>
-          </li>
-        ))}
-      </ol>
-    </Card>
-  )
-}
-
-function Versus({ me, mine, share, friend, when, onClose, onEnded }: { me: string; mine: Stats; share: Share[]; friend: Friend; when: string; onClose: () => void; onEnded: () => void }) {
-  const [sure, setSure] = useState(false)
-  const [err, setErr] = useState('')
-  const end = async () => {
-    if (!sure) return setSure(true)
-    try { await endFriendship(me, friend.user_id); onEnded() } catch (e) { setErr(problem(e)) }
-  }
-  return (
-    <Sheet title={tr('Du und {0}', friend.name)} onClose={onClose}>
-      <p className="muted">{when}</p>
-      <table className="versus">
-        <thead><tr><td /><th scope="col">{tr('Du')}</th><th scope="col">{friend.name}</th></tr></thead>
-        <tbody>{SHARES.map((k) => {
-          const a = worth(mine, k), b = friend.stats && worth(friend.stats, k), both = a !== null && b !== null
-          return (
-            <tr key={k}>
-              <th scope="row">{NAMES[k]}{!share.includes(k) && <span>{tr('Deins sieht niemand')}</span>}</th>
-              <td className={both && a > b ? 'ahead' : ''}>{show(k, mine)}</td>
-              <td className={both && b > a ? 'ahead' : ''}>{show(k, friend.stats)}</td>
-            </tr>
-          )
-        })}</tbody>
-      </table>
-      {err && <p className="error" role="alert">{err}</p>}
-      {sure && <p className="note">{tr('Danach seht ihr euch gegenseitig nicht mehr. Für eine neue Verbindung braucht ihr eine neue Anfrage.')}</p>}
-      <button className="btn danger" onClick={() => void end()}>{sure ? tr('Wirklich beenden') : tr('Freundschaft beenden')}</button>
-    </Sheet>
   )
 }
 

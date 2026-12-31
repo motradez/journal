@@ -1,7 +1,7 @@
 /** Englische Texte. Links steht genau der deutsche Text aus dem Code, lib.test.ts prüft, dass keiner fehlt. */
 const en: Record<string, string> = {
   // App, Anmeldung, Einstellungen
-  'Ziele': 'Goals', 'Finanzen': 'Finance', 'Ernährung': 'Nutrition', 'Einstellungen': 'Settings', 'Bereiche': 'Sections',
+  'Ziele': 'Goals', 'Finanzen': 'Finance', 'Trading und Finanzen': 'Trading and finance', 'Ernährung': 'Nutrition', 'Einstellungen': 'Settings', 'Bereiche': 'Sections',
   'Der Speicher dieses Browsers ist voll. Neue Einträge überleben kein Neuladen, bis sie synchronisiert sind.': 'This browser’s storage is full. New entries won’t survive a reload until they are synced.',
   'E-Mail oder Passwort stimmt nicht.': 'Email or password is incorrect.',
   'Bitte bestätige zuerst den Link in deiner E-Mail.': 'Please confirm the link in your email first.',
@@ -135,10 +135,13 @@ const en: Record<string, string> = {
   'Diese Einladung ist abgelaufen, schon benutzt oder deine eigene. Frag nach einem neuen Link.': 'This invitation has expired, was already used or is your own. Ask for a new link.', 'Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.': 'That didn’t work. Check your internet and try again.',
   'Zum Vergleichen brauchst du ein Konto. Melde dich an, dann kannst du Freunde einladen.': 'You need an account to compare. Sign in, then you can invite friends.', 'Der Community-Bereich ist in der Datenbank noch nicht eingerichtet.': 'The community section isn’t set up in the database yet.',
   'Keine Verbindung. Freunde siehst du nur mit Internet.': 'No connection. You need internet to see your friends.', 'Keine Verbindung. Du siehst den letzten Stand.': 'No connection. You’re seeing the last known numbers.', 'Freunde': 'Friends', 'Was Freunde sehen': 'What friends see',
-  'Noch ist hier niemand. Füge jemanden hinzu, dann seht ihr euch gegenseitig.': 'Nobody here yet. Invite someone and you’ll see each other.', 'Freund einladen': 'Invite a friend',
+  'Noch ist hier niemand. Füge im Feed oben rechts jemanden hinzu, dann tretet ihr gegeneinander an.': 'Nobody here yet. Add someone at the top right of the feed, then you can compete.', 'Freund einladen': 'Invite a friend',
   'Wer ein Konto anlegen darf': 'Who can create an account', 'Mit diesen E-Mails kann man auf der Anmeldeseite ein Konto anlegen, ein Link ist nicht nötig. Die Liste siehst nur du.': 'People with these emails can create an account on the sign-in page, no link needed. Only you see this list.', 'E-Mail freigeben': 'Approve an email', 'Freigeben': 'Approve',
   'Hat ein Konto': 'Has an account', 'Freigegeben, noch kein Konto': 'Approved, no account yet', '{0} nicht mehr freigeben': 'Stop approving {0}', 'name@beispiel.de': 'name@example.com',
-  'Noch nichts in diesem Zeitraum': 'Nothing in this period yet', 'Noch nichts zu vergleichen': 'Nothing to compare yet', 'Du liegst vorn': 'You’re ahead', 'Liegt vorn': 'Is ahead', 'Gleichauf': 'Tied', 'Du {0}, dein Freund {1}': 'You {0}, your friend {1}', 'Du': 'You',
+ 'Du': 'You',
+  '1 Tag': '1 day', '1 Punkt': '1 point', '{0} Punkte': '{0} points', 'Punkt': 'point', 'Punkte': 'points', 'noch {0}': '{0} left', 'endet heute': 'ends today', 'Podium': 'Podium', 'Tabelle': 'Table', 'Podium anzeigen': 'Show podium', 'Tabelle anzeigen': 'Show table', 'Alle anzeigen': 'Show all',
+  'Ziele, Gewohnheiten, Journal und Ernährung bringen je bis zu 25 Punkte. Montag geht es wieder bei 0 los.': 'Goals, habits, journal and nutrition are worth up to 25 points each. It starts at 0 again on Monday.', 'Nicht geteilt und deshalb ohne Punkte: {0}.': 'Not shared, so no points: {0}.',
+  'Hier steht nach jeder gemeinsamen Woche, wer gewonnen hat.': 'After each week together, the winner shows up here.', 'Dir fehlen {0} auf {1} für Platz {2}.': 'You’re {0} behind {1} for place {2}.',
   'Deins sieht niemand': 'Nobody sees yours', 'Du und {0}': 'You and {0}', 'Danach seht ihr euch gegenseitig nicht mehr. Für eine neue Verbindung braucht ihr eine neue Anfrage.': 'After that you won’t see each other any more. You’ll need a new request to reconnect.', 'Wirklich beenden': 'Really end it', 'Freundschaft beenden': 'End friendship',
   'Vergleiche dich mit Freunden': 'Compare yourself with friends',
   'Freunde sehen von dir Zahlen je Woche und Monat: Ziele, Gewohnheiten, Journal-Tage und Ernährung. Deinen Trading-PnL sehen sie erst, wenn du ihn einschaltest, Fotos und Beiträge nur, wenn du sie teilst. Journal-Texte, Stimmungen und Finanzen bleiben immer privat.': 'Friends see your numbers per week and month: goals, habits, journal days and nutrition. They only see your trading PnL if you turn it on, and photos and posts only if you share them. Journal texts, moods and finances always stay private.',

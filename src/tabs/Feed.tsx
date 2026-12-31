@@ -254,7 +254,7 @@ function Notices({ list, seen, go }: { list: Notice[] | null; seen: string; go: 
 }
 
 const seenKey = (me: string) => `journal:notices:${me}`
-export function Feed({ me, profile, friends, onFriend, onChanged }: { me: string; profile: Profile; friends: Friend[]; onFriend: () => void; onChanged: () => Promise<void> }) {
+export function Feed({ me, profile, friends, onFriend, onChanged, memories }: { me: string; profile: Profile; friends: Friend[]; onFriend: () => void; onChanged: () => Promise<void>; memories: ReactNode }) {
   const [stack, setStack] = useState<{ v: View; y: number }[]>([{ v: { t: 'home' }, y: 0 }])
   const [now, setNow] = useState(Date.now)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -330,6 +330,7 @@ export function Feed({ me, profile, friends, onFriend, onChanged }: { me: string
           {win.open ? (
             <button className="x-answer start" onClick={() => setDraft({})}><Pic who={self} /><span>{tr('Was hast du diese Woche gelernt?')}<small>{tr('Noch {0} offen', left(win.at - now))}</small></span><b>{tr('Posten')}</b></button>
           ) : <p className="x-closed"><b>{tr('Posten geht sonntags ab 15 Uhr')}</b>{tr('Berliner Zeit, noch {0}. Antworten und Herzen gehen immer.', left(win.at - now))}</p>}
+          <div className="x-memories">{memories}</div>
           <Posts mode="home" go={go} tick={tick} empty={friends.length ? win.open ? tr('Noch keine Beiträge. Schreib den ersten.') : tr('Noch keine Beiträge. Am Sonntag um 15 Uhr geht es los.') : tr('Noch ist hier niemand. Füge Freunde hinzu, dann seht ihr eure Beiträge.')} />
         </>
       )}
