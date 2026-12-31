@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useAnimate, useReducedMotion, type HTMLMotionProps } from 'motion/react'
 
 export const SPRING = { type: 'spring', bounce: 0, duration: 0.4 } as const
+
+/**
+ * Beim Anfassen eines Griffs aufrufen: zeichnet die Liste neu, damit Motion alle Zeilen misst.
+ * Ohne das kennt eine frisch geöffnete Liste ihre Positionen nicht, und Ziehen verschiebt nichts.
+ */
+export const useMeasure = () => useReducer((n: number) => n + 1, 0)[1]
 
 /** Neuer Inhalt kommt aus der Richtung, in die man geht. `k` muss vergleichbar sein (Datum, Index). */
 export function Slide({ k, className, children }: { k: string | number; className?: string; children: ReactNode }) {

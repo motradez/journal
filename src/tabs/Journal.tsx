@@ -7,7 +7,7 @@ import type { DayGoal, Goal, Todo } from '../lib/types'
 import { thoughtOf } from '../lib/words'
 import { Close, Grip } from '../ui/icons'
 import { Card, Line, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
-import { AddIcon, Num, Slide, SPRING } from '../ui/motion'
+import { AddIcon, Num, Slide, SPRING, useMeasure } from '../ui/motion'
 import { offerUndo } from '../ui/undo'
 import { HabitsOfDay } from './Habits'
 import { MonthPage } from './Month'
@@ -112,6 +112,7 @@ function TopGoals({ date, goals, setGoals }: { date: string; goals: DayGoal[]; s
 function Todos({ date }: { date: string }) {
   const key = `day/${date}/todos`
   const store = useStore()
+  const measure = useMeasure()
   const [todos, set] = useRec<Todo[]>(key, NONE)
   const [text, setText] = useState('')
   // Erledigtes rutscht nach unten, die eigene Reihenfolge bleibt.
@@ -142,7 +143,7 @@ function Todos({ date }: { date: string }) {
       <Reorder.Group as="ul" axis="y" className="list" values={shown.map((t) => t.id)} onReorder={order}>
         <AnimatePresence initial={false} mode="popLayout">
           {shown.map((t) => (
-            <TodoRow key={t.id} todo={t} onStep={(by) => step(t.id, by)} onRemove={() => remove(t)} onChange={(p) => set(todos.map((x) => (x.id === t.id ? { ...x, ...p } : x)))} />
+            <TodoRow key={t.id} todo={t} onGrab={measure} onStep={(by) => step(t.id, by)} onRemove={() => remove(t)} onChange={(p) => set(todos.map((x) => (x.id === t.id ? { ...x, ...p } : x)))} />
           ))}
         </AnimatePresence>
       </Reorder.Group>
@@ -154,14 +155,14 @@ function Todos({ date }: { date: string }) {
   )
 }
 
-function TodoRow({ todo: t, onChange, onRemove, onStep, ref }: { todo: Todo; onChange: (p: Partial<Todo>) => void; onRemove: () => void; onStep: (by: number) => void; ref?: React.Ref<HTMLLIElement> }) {
+function TodoRow({ todo: t, onChange, onRemove, onGrab, onStep, ref }: { todo: Todo; onChange: (p: Partial<Todo>) => void; onRemove: () => void; onGrab: () => void; onStep: (by: number) => void; ref?: React.Ref<HTMLLIElement> }) {
   const drag = useDragControls()
   return (
     <Reorder.Item ref={ref} value={t.id} dragListener={false} dragControls={drag} className={t.done ? 'done' : ''} initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={SPRING} whileDrag={{ scale: 1.03, backgroundColor: 'var(--sheet)', borderRadius: 12, boxShadow: '0 8px 24px rgb(0 0 0 / .16)' }}>
       <Tick on={t.done} label={t.text} onClick={() => onChange({ done: !t.done })} />
       <Line aria-label="To-do" value={t.text} onChange={(text) => onChange({ text })} />
       <button className="ghost" aria-label={`${t.text} entfernen`} onClick={onRemove}><Close /></button>
-      <button className="ghost grab" disabled={t.done} aria-label={`${t.text} verschieben, Pfeiltasten hoch und runter`} onPointerDown={(e) => drag.start(e)} onKeyDown={(e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); onStep(by) } }}><Grip /></button>
+      <button className="ghost grab" disabled={t.done} aria-label={`${t.text} verschieben, Pfeiltasten hoch und runter`} onPointerDown={(e) => { onGrab(); drag.start(e) }} onKeyDown={(e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); onStep(by) } }}><Grip /></button>
     </Reorder.Item>
   )
 }

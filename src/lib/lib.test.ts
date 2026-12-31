@@ -11,7 +11,7 @@ import { Store, type Row } from './store'
 import { Sync, type Remote } from './sync'
 import way from '../assets/berg.json'
 import type { Goal, Item, Trade, Tx } from './types'
-import { habitRun, isDue, monthCells, score } from './habits'
+import { habitRun, isDue, monthCells, reorder, score } from './habits'
 import { areaOf } from './areas'
 import { quoteOf, thoughtOf } from './words'
 import { layout } from '../tabs/Board'
@@ -269,8 +269,8 @@ describe('Lebensbereiche und Worte', () => {
 
 describe('Modelle fürs Vision Board', () => {
   it('erkennt das Modell am Titel', () => {
-    for (const [title, id] of [['70 kg wiegen', 'waage'], ['3x Gym pro Woche', 'hantel'], ['Erster Payout', 'dollar'], ['Pause vom Studium', 'auszeit'], ['PnL steigern', 'pnl'], ['5 Bücher lesen', 'buecher'], ['Neue Uhr', 'santos'], ['Mehr investieren', 'baum'], ['Etwas Neues lernen', 'wuerfel'], ['Ein KI Projekt', 'claude'], ['Follower gewinnen', 'tiktok'], ['Eigene Wohnung', 'zimmer']]) expect(guess(title)).toBe(id)
-    for (const title of ['Main Projekt', 'Marathon laufen', 'Neue Kopfhörer']) expect(guess(title)).toBeUndefined()
+    for (const [title, id] of [['70 kg wiegen', 'waage'], ['3x Gym pro Woche', 'hantel'], ['Erster Payout', 'dollar'], ['Pause vom Studium', 'auszeit'], ['PnL steigern', 'pnl'], ['5 Bücher lesen', 'buecher'], ['Neue Uhr', 'santos'], ['Mehr investieren', 'baum'], ['Etwas Neues lernen', 'wuerfel'], ['Ein KI Projekt', 'claude'], ['Follower gewinnen', 'tiktok'], ['Eigene Wohnung', 'zimmer'], ['Urlaub am Meer', 'urlaub'], ['Auszeit statt Urlaub', 'auszeit']]) expect(guess(title)).toBe(id)
+    for (const title of ['Main Projekt', 'Marathon laufen', 'Neue Kopfhörer', 'Bessere Preise']) expect(guess(title)).toBeUndefined()
   })
   it('hat für jedes Modell ein Bild, und die eigene Wahl geht vor', () => {
     for (const [id] of MODELS) expect(modelOf({ title: '', model: id })).toBeTruthy()
@@ -377,4 +377,16 @@ describe('Rollende Zahlen', () => {
   it('jede Stelle hat einen eigenen Namen', () => {
     for (const t of ['0/3', '–', '−12,5 %', '1.250', '']) expect(new Set(places(t).map(([k]) => k)).size).toBe([...t].length)
   })
+})
+
+describe('Gewohnheiten verschieben', () => {
+  const h = (id: string, at: number) => ({ id, data: { title: id, days: [0], from: '2027-01-01', at } })
+  const list = [h('a', 10), h('b', 20), h('c', 30), h('d', 40)]
+  const after = (l: typeof list, ids: string[]) => { const m = new Map(reorder(l, ids).map((x) => [x.id, x])); return l.map((x) => m.get(x.id) ?? x).sort((x, y) => x.data.at - y.data.at).map((x) => x.id) }
+  it('verteilt nur die vorhandenen Plätze und ändert nur, was sich bewegt', () => {
+    expect(reorder(list, ['a', 'c', 'b', 'd'])).toEqual([h('c', 20), h('b', 30)])
+    expect(after(list, ['d', 'a', 'b', 'c'])).toEqual(['d', 'a', 'b', 'c'])
+    expect(reorder(list, ['a', 'b', 'c', 'd'])).toEqual([])
+  })
+  it('klappt auch bei gleichen Zeiten', () => expect(after([h('a', 5), h('b', 5), h('c', 5)], ['c', 'a', 'b'])).toEqual(['c', 'a', 'b']))
 })

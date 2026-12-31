@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
-import { AnimatePresence } from 'motion/react'
+import { useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { AnimatePresence, Reorder, useDragControls } from 'motion/react'
 import { uid, useList, useStore } from '../lib/data'
 import { addDays, addMonths, fmtDay, fmtMonth, fmtWeek, monthOf, today, weekOf, weekStart } from '../lib/dates'
-import { checkId, habitRun, isDue, monthCells, score } from '../lib/habits'
+import { checkId, habitRun, isDue, monthCells, reorder, score } from '../lib/habits'
 import type { Habit, Item } from '../lib/types'
-import { Left, Right } from '../ui/icons'
-import { AddIcon, Items, Li, Num, Slide } from '../ui/motion'
+import { Grip, Left, Right } from '../ui/icons'
+import { AddIcon, Num, Slide, SPRING, useMeasure } from '../ui/motion'
 import { Card, DeleteButton, Field, Sheet, Tick } from '../ui/ui'
 import { useRemove } from '../ui/undo'
 
@@ -23,7 +23,8 @@ function useHabits() {
     if (checks.has(id)) store.remove(id)
     else store.set(id, true)
   }
-  return { habits, checks, toggle }
+  const move = (ids: string[]) => reorder(habits, ids).forEach((h) => store.set(h.id, h.data))
+  return { habits, checks, toggle, move }
 }
 const often = (days: number[]) => (days.length === 7 ? 'Jeden Tag' : days.map((d) => DAYS[d]).join(', '))
 const inRow = (n: number) => (n > 1 ? `${n}× in Folge` : '')
@@ -56,7 +57,7 @@ export function HabitsOfDay({ date }: { date: string }) {
 }
 
 export function HabitsView() {
-  const { habits, checks, toggle } = useHabits()
+  const { habits, checks, toggle, move } = useHabits()
   const now = today()
   const [week, setWeek] = useState(weekOf(now))
   const [month, setMonth] = useState(monthOf(now))
@@ -66,6 +67,19 @@ export function HabitsView() {
   const done = rows.reduce((s, r) => s + r.done, 0), due = rows.reduce((s, r) => s + r.due, 0)
   const best = Math.max(0, ...habits.map((h) => habitRun(h, checks, now)))
   const dueNow = habits.filter((h) => isDue(h.data, now))
+  // Beim Ziehen gilt die Reihenfolge nur hier, gespeichert wird beim Loslassen.
+  const [order, setOrder] = useState<string[] | null>(null)
+  const measure = useMeasure()
+  const latest = useRef(order)
+  const drag = (ids: string[] | null) => { latest.current = ids; setOrder(ids) }
+  const drop = () => { if (latest.current) move(latest.current); drag(null) }
+  const shown = order ? order.flatMap((id) => habits.find((h) => h.id === id) ?? []) : habits
+  const step = (id: string, by: number) => {
+    const ids = habits.map((h) => h.id), i = ids.indexOf(id), j = i + by
+    if (j < 0 || j >= ids.length) return
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    move(ids)
+  }
   const nav = (what: string, step: (n: number) => void) => (
     <div className="stepper-btns">
       <button className="round" aria-label={`${what} zurück`} onClick={() => step(-1)}><Left /></button>
@@ -87,14 +101,13 @@ export function HabitsView() {
         <Slide k={week}>
           {!habits.length && <p className="empty">Was willst du jeden Tag tun? Zum Beispiel 10 Seiten lesen.</p>}
           {habits.length > 0 && <div className="h-row h-top" aria-hidden><span /><div className="h-week">{days.map((d, i) => <span key={d} className={d === now ? 'is-today' : ''}>{DAYS[i]}<b>{+d.slice(8)}</b></span>)}</div></div>}
-          <ul><Items>{habits.map((h) => (
-            <Li key={h.id} className="h-row">
-              <button className="goal-main" onClick={() => setEdit(h)}><b>{h.data.title}</b><span>{[often(h.data.days), inRow(habitRun(h, checks, now))].filter(Boolean).join(' · ')}</span></button>
+          <Reorder.Group as="ul" axis="y" values={shown.map((h) => h.id)} onReorder={drag}><AnimatePresence initial={false} mode="popLayout">{shown.map((h) => (
+            <Row key={h.id} habit={h} alone={habits.length < 2} onGrab={measure} onDrop={drop} onStep={(by) => step(h.id, by)} name={<button className="goal-main" onClick={() => setEdit(h)}><b>{h.data.title}</b><span>{[often(h.data.days), inRow(habitRun(h, checks, now))].filter(Boolean).join(' · ')}</span></button>}>
               <div className="h-week">{days.map((d) => isDue(h.data, d) && d <= now
                 ? <Tick key={d} on={checks.has(checkId(h.id, d))} label={`${h.data.title}, ${fmtDay(d)}`} onClick={() => toggle(h.id, d)} />
                 : <i key={d} className={`tick ${isDue(h.data, d) ? 'wait' : 'off'}`} />)}</div>
-            </Li>
-          ))}</Items></ul>
+            </Row>
+          ))}</AnimatePresence></Reorder.Group>
         </Slide>
         <button className="btn add" onClick={() => setEdit('new')}><AddIcon count={habits.length} />Gewohnheit</button>
       </section>
@@ -115,6 +128,19 @@ export function HabitsView() {
       )}
       <HabitEdit edit={edit} onClose={() => setEdit(null)} />
     </>
+  )
+}
+
+function Row({ habit: h, alone, name, onGrab, onDrop, onStep, children, ref }: { habit: Item<Habit>; alone: boolean; name: ReactNode; onGrab: () => void; onDrop: () => void; onStep: (by: number) => void; children: ReactNode; ref?: Ref<HTMLLIElement> }) {
+  const drag = useDragControls()
+  return (
+    <Reorder.Item ref={ref} value={h.id} dragListener={false} dragControls={drag} onDragEnd={onDrop} className="h-row" initial={{ opacity: 0, x: -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={SPRING} whileDrag={{ backgroundColor: 'var(--sheet)', borderRadius: 6, boxShadow: '0 0 0 8px var(--sheet), 0 10px 28px 8px rgb(0 0 0 / .18)' }}>
+      <div className="h-name">
+        {name}
+        <button className="ghost grab" disabled={alone} aria-label={`${h.data.title} verschieben, Pfeiltasten hoch und runter`} onPointerDown={(e) => { onGrab(); drag.start(e) }} onKeyDown={(e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); onStep(by) } }}><Grip /></button>
+      </div>
+      {children}
+    </Reorder.Item>
   )
 }
 

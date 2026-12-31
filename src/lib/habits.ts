@@ -18,6 +18,19 @@ export function habitRun({ id, data: h }: Item<Habit>, checks: Set<string>, now:
   return n
 }
 
+/**
+ * Neue Reihenfolge nach dem Verschieben: Die vorhandenen Plätze (`at`) werden neu verteilt, neue Gewohnheiten landen so weiter unten.
+ * Zurück kommen nur die, deren Platz sich ändert.
+ */
+export function reorder(habits: Item<Habit>[], ids: string[]): Item<Habit>[] {
+  const at = habits.map((h) => h.data.at).sort((a, b) => a - b)
+  for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i], at[i - 1] + 1)
+  return ids.flatMap((id, i) => {
+    const h = habits.find((x) => x.id === id)
+    return h && h.data.at !== at[i] ? [{ id, data: { ...h.data, at: at[i] } }] : []
+  })
+}
+
 export type Cell = { date: string; state: 'done' | 'missed' | 'open' | 'off' }
 /** Alle Tage eines Monats; `open` ist heute oder später, `off` zählt nicht. */
 export const monthCells = ({ id, data: h }: Item<Habit>, month: string, checks: Set<string>, now: string): Cell[] =>

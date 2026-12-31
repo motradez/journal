@@ -1,4 +1,4 @@
-"""Die zwölf Modelle für das Vision Board und der Etappenberg, freigestellt gerendert.
+"""Die dreizehn Modelle für das Vision Board und der Etappenberg, freigestellt gerendert.
 blender -b --factory-startup --python models/goals.py -- <ordner> <samples> <prozent> [name,name]
 Vorne ist -Y, oben ist Z. Jedes Modell wird automatisch auf dieselbe Größe gebracht."""
 import bpy, bmesh, json, math, os, random, re, sys
@@ -571,6 +571,95 @@ def zimmer():
     return dict(az=45, el=27, key=.75)
 
 
+def urlaub():
+    """Aufgeklappter Koffer, in dem der Urlaub schon steckt. Am Griff ein Anhänger mit €: selbst bezahlt."""
+    random.seed(4); W, D, H, L, T, R = 3.7, 2.35, .66, .40, .07, .36
+    hull = mat('Schale', (.016, .20, .11), .32, coat=.6); alu = mat('Alu', (.72, .73, .75), .25, 1); blk = black(); g_ = gold()
+    def shell(h, m, p=None, loc=(0, 0, 0)):
+        prof = [(.16, 0), (.10, .012), (.05, .045), (.015, .10), (0, .17), (0, h), (T, h), (T, .16), (T + .04, .10), (T + .12, T)]
+        rows = [[(x, y, z) for x, y in rrect(W - 2 * i, D - 2 * i, R - i * .8)] for i, z in prof]; n = len(rows[0])
+        f = [(a * n + j, a * n + (j + 1) % n, (a + 1) * n + (j + 1) % n, (a + 1) * n + j) for a in range(len(rows) - 1) for j in range(n)]
+        mesh(sum(rows, []), f + [tuple(range(n)), tuple(range(len(rows) * n - n, len(rows) * n))], m, p, loc)
+        plate([rrect(W + .05, D + .05, R + .02), rrect(W - 2 * T - .01, D - 2 * T - .01, R - T)], .075, alu, .02, p, (loc[0], loc[1], loc[2] + h - .05))
+    shell(H, hull)
+    # Deckel mit Abendhimmel
+    lid = grp(loc=(0, D / 2 + .03, H), rot=(rad(79), 0, 0)); shell(L, hull, lid, (0, D / 2 + .02, -L))
+    sky = mat('Himmel', (1, .6, .3), .6, glow=.6); nt = sky.node_tree; co = nt.nodes.new('ShaderNodeTexCoord'); se = nt.nodes.new('ShaderNodeSeparateXYZ'); ra = nt.nodes.new('ShaderNodeValToRGB'); e = ra.color_ramp.elements
+    e[0].color = (1, .30, .10, 1); e[1].color = (.02, .20, .50, 1); e.new(.40).color = (1, .48, .22, 1); e.new(.68).color = (.22, .48, .62, 1)
+    nt.links.new(co.outputs['Generated'], se.inputs[0]); nt.links.new(se.outputs['Y'], ra.inputs[0])
+    for k in ('Base Color', 'Emission Color'): nt.links.new(ra.outputs[0], nt.nodes['Principled BSDF'].inputs[k])
+    q = rrect(W - 2 * T - .02, D - 2 * T - .02, R - T); mesh([(x, y, 0) for x, y in q], [tuple(range(len(q)))], sky, lid, (0, D / 2 + .02, -.20), smooth=False)
+    disc(.33, .03, mat('Sonne', (1, .78, .25), glow=2.4), .01, p=lid, loc=(.10, .74, -.19))
+    cloud = mat('Wolke', (.95, .95, .95), .9, glow=.25)
+    for a, b, r in ((-.20, 0, .10), (0, .05, .15), (.20, 0, .11)): cushion((r * 2.6, r * 1.7, .12), cloud, lid, (1.16 + a, 1.64 + b, -.13), e=1, k=20)
+    # Strand und Meer
+    iw, id_, ir, sea = W / 2 - T - .005, D / 2 - T - .005, R - T, .50
+    def sand(x, y): return .30 + .42 * math.exp(-((x + .28) / 1.25) ** 4 - ((y - .42) / .74) ** 4) + .022 * noise.noise((x * 2.6, y * 2.6, 0))
+    def field(nx, ny, z):
+        v = []
+        for j in range(ny + 1):
+            y = -id_ + 2 * id_ * j / ny; c = max(0, abs(y) - (id_ - ir)); w = iw - ir + math.sqrt(max(0, ir * ir - c * c))
+            v += [((x := -w + 2 * w * i / nx), y, z(x, y)) for i in range(nx + 1)]
+        return v, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
+    def tint(o, m, pick_):  # Farbe je Punkt
+        a = o.data.color_attributes.new('Farbe', 'FLOAT_COLOR', 'POINT')
+        for i, vx in enumerate(o.data.vertices): a.data[i].color = (*pick_(vx.co), 1)
+        n = m.node_tree; t = n.nodes.new('ShaderNodeVertexColor'); t.layer_name = 'Farbe'; n.links.new(t.outputs[0], n.nodes['Principled BSDF'].inputs['Base Color'])
+    mix = lambda a, b, t: tuple(p_ + (q_ - p_) * min(1, max(0, t)) for p_, q_ in zip(a, b))
+    m = mat('Sand', (.86, .66, .40), .95, bump=((38, 38, 38), .5, .012)); tint(mesh(*field(150, 100, sand), m, sharp=180), m, lambda c: mix((.55, .38, .20), (.90, .70, .44), (c.z - sea - .01) / .05))
+    m = mat('Meer', (.03, .55, .58), .10, coat=1, bump=((5, 8, 5), .35, .03))
+    def water(c):
+        t = sea - sand(c.x, c.y) + .012 * noise.noise((c.x * 7, c.y * 7, 3))
+        return mix((.96, .98, .97), (.20, .78, .74), (t - .014) / .016) if t < .035 else mix((.12, .70, .66), (.0, .26, .40), (t - .035) / .16)
+    tint(mesh(*field(260, 170, lambda x, y: sea + .010 * noise.noise((x * 3, y * 5, 1))), m, sharp=180), m, water)
+    # Palme
+    bark = mat('Rinde', (.33, .20, .10), .85, bump=((30, 30, 8), .6, .02)); foot = Vector((-1.12, .42, .62)); line, _ = spline([foot, (-1.10, .36, 1.35), (-.92, .28, 2.10), (-.60, .20, 2.78)], 22)
+    for i, (a, b) in enumerate(zip(line, line[1:])):
+        r = .125 - .055 * i / 21; o = lathe([(r * .82, -.01), (r * 1.10, (b - a).length), (0, (b - a).length)], bark, loc=a, n=24); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (b - a).to_track_quat('Z', 'Y')
+    top = line[-1]; leafs = [mat('Wedel', c, .42, coat=.3) for c in ((.03, .27, .09), (.06, .38, .13))]
+    for i in range(11):
+        an = 2 * pi * i / 11 + .2; dr = Vector((math.cos(an), math.sin(an), 0)); sd = Vector((-dr.y, dr.x, 0)); l = random.uniform(1.0, 1.18); lift = random.uniform(.22, .48); v, f = [], []
+        at = lambda t: top + dr * l * t * (1 - .12 * t) + Vector((0, 0, lift * 4 * t * (1 - t) * .62 - .30 * t ** 2.4))
+        tube([at(k / 6) for k in range(7)], .016, leafs[0], radii=[1.4 - k * .18 for k in range(7)])
+        for k in range(3, 34):
+            t = k / 34; c, n2 = at(t), at(min(1, t + .03)); fw = (n2 - c).normalized(); ln = .36 * math.sin(pi * min(1, t * .86 + .12)) ** .7
+            for s_ in (-1, 1):
+                tip = c + sd * s_ * ln * .80 + fw * ln * .55 + Vector((0, 0, -ln * .42)); mid = (c + tip) / 2 + Vector((0, 0, ln * .07)); w = fw * .024
+                b = len(v); v += [c - w * .6, c + w * .6, mid + w, tip, mid - w]; f += [(b, b + 1, b + 2, b + 4), (b + 4, b + 2, b + 3)]
+        mesh(v, f, leafs[i % 2], smooth=False)
+    nut = mat('Kokosnuss', (.16, .085, .04), .7, bump=((25, 25, 25), .5, .02))
+    for x, y in ((-.10, -.10), (.09, -.12), (.0, .08)): cushion((.19, .19, .21), nut, None, top + Vector((x, y, -.10)), e=1, k=20)
+    # Sonnenschirm und Liege
+    teak = wood('Teak', (.34, .19, .09), (.52, .31, .16), (3, 20, 20)); w_, gr = mat('Stoff', (.92, .91, .87), .85, sheen=.2), mat('Stoff grün', (.03, .36, .20), .85, sheen=.2)
+    u = grp(loc=(.74, .56, .62), rot=(rad(5), rad(9), 0)); tube([(0, 0, -.05), (0, 0, 1.46)], .022, teak, u, smooth=False); N, K = 10, 8
+    for i in range(N):
+        v, f = [], []
+        for a in range(K + 1):
+            for b in range(K + 1):
+                t, ph = a / K, 2 * pi * (i + b / K) / N; r = .74 * t * (1 - .05 * math.sin(pi * b / K) * t); v.append((r * math.cos(ph), r * math.sin(ph), 1.44 - .34 * t ** 1.7 - .03 * math.sin(pi * b / K) * t))
+        f = [(a * (K + 1) + b, a * (K + 1) + b + 1, (a + 1) * (K + 1) + b + 1, (a + 1) * (K + 1) + b) for a in range(K) for b in range(K)]
+        o = mesh(v, f, (gr, w_)[i % 2], u); sol = o.modifiers.new('Dicke', 'SOLIDIFY'); sol.thickness = .014
+    cushion((.07, .07, .09), g_, u, (0, 0, 1.47), e=1, k=16)
+    c = grp(loc=(.08, .30, .72), rot=(0, 0, rad(-28))); c.scale = (1.18,) * 3
+    for y in (-.17, .17):
+        box((1.0, .035, .04), teak, (0, y, .17), .01, c)
+        for x in (-.40, .40): box((.035, .035, .20), teak, (x, y, .08), .008, c)
+    box((.64, .33, .07), w_, (.18, 0, .225), .03, c); bk = grp(c, (-.14, 0, .20), (0, rad(38), 0)); box((.48, .33, .07), w_, (-.23, 0, .03), .03, bk); box((.48, .37, .025), teak, (-.23, 0, -.02), .008, bk)
+    cushion((.13, .27, .08), gr, bk, (-.38, 0, .09), e=.5, k=20); box((.17, .345, .076), gr, (.36, 0, .226), .03, c)
+    # Beschläge, Griff und Anhänger
+    y = -D / 2
+    for x in (-1.12, 1.12):
+        box((.30, .05, .34), alu, (x, y - .025, H - .06), .02); box((.17, .03, .19), blk, (x, y - .058, H - .07), .012)
+    for x in (-.36, .36): box((.13, .10, .15), alu, (x, y - .04, .36), .03)
+    tube([(-.36, y - .08, .36), (-.33, y - .20, .345), (-.20, y - .245, .34), (.20, y - .245, .34), (.33, y - .20, .345), (.36, y - .08, .36)], .046, blk)
+    for x in (-W / 2 + .25, W / 2 - .25):
+        for y_ in (-D / 2 + .25, D / 2 - .25): disc(.10, .06, blk, .02, loc=(x, y_, -.045))
+    tube([(.17, y - .245, .40), (.24, y - .31, .35), (.21, y - .32, .24), (.12, y - .30, .28)], .011, g_, cyclic=True)
+    t = grp(loc=(.20, y - .335, .245), rot=(rad(66), 0, rad(-14))); lathe(fillet([(0, -.026), (.235, -.026, .012), (.235, .026, .012), (.205, .026, .006), (.20, .012), (0, .012)], 4), g_, t, (0, -.215, 0), n=64)
+    text('€', .24, .03, g_, p=t, loc=(0, -.215, .022), bevel=.005, bold=.01)
+    return dict(az=-17, el=17)
+
+
 def berg():
     """Berg für die Etappen eines Jahresziels. Der Weg wird als Punktfolge mitgegeben, die App legt darauf Etappen und Fortschritt."""
     import numpy as np
@@ -633,7 +722,7 @@ def berg():
     return dict(az=0, el=17, key=.8, res=(1360, 980), way=way[::24], glow=.5, ring=1.06)
 
 
-ALL = [berg, waage, hantel, dollar, auszeit, pnl, buecher, santos, baum, wuerfel, claude, tiktok, zimmer]
+ALL = [berg, waage, hantel, dollar, auszeit, pnl, buecher, santos, baum, wuerfel, claude, tiktok, zimmer, urlaub]
 
 
 # ---------- Studio ----------
