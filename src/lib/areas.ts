@@ -1,8 +1,9 @@
 import type { Goal, Item } from './types'
+import { tr } from './lang'
 
 export const AREAS: [id: string, label: string][] = [
-  ['growth', 'Persönlichkeit'], ['drive', 'Motivation'], ['sport', 'Sport & Fitness'], ['food', 'Ernährung'], ['health', 'Gesundheit'],
-  ['career', 'Bildung & Karriere'], ['fun', 'Hobbys & Freizeit'], ['order', 'Organisation'], ['money', 'Finanzen'], ['people', 'Freunde & Familie'],
+  ['growth', tr('Persönlichkeit')], ['drive', tr('Motivation')], ['sport', tr('Sport & Fitness')], ['food', tr('Ernährung')], ['health', tr('Gesundheit')],
+  ['career', tr('Bildung & Karriere')], ['fun', tr('Hobbys & Freizeit')], ['order', tr('Organisation')], ['money', tr('Finanzen')], ['people', tr('Freunde & Familie')],
 ]
 export const areaName = (id: string) => AREAS.find(([a]) => a === id)?.[1] ?? ''
 

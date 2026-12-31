@@ -11,8 +11,9 @@ import { AddIcon, Expand, Items, Li, Num, Slide } from '../ui/motion'
 import { useRemove } from '../ui/undo'
 import { Bar, Card, Count, DeleteButton, Field, NumInput, Ring, Sheet, Stepper } from '../ui/ui'
 import { Scan } from './Scan'
+import { LOCALE, tr } from '../lib/lang'
 
-const MEALS: [Meal, string][] = [['breakfast', 'Frühstück'], ['lunch', 'Mittagessen'], ['dinner', 'Abendessen'], ['snack', 'Snacks']]
+const MEALS: [Meal, string][] = [['breakfast', tr('Frühstück')], ['lunch', tr('Mittagessen')], ['dinner', tr('Abendessen')], ['snack', 'Snacks']]
 const START: Nutrition = { kcal: null, protein: null, carbs: null, water: 2000, fruit: 2 }
 const GLASS = 250
 
@@ -34,30 +35,30 @@ export function Food() {
   }
   const sum = nutrients(items.map((i) => i.data))
   const left = goal.kcal === null ? null : goal.kcal - sum.kcal
-  const litre = (ml: number) => `${(ml / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} l`
+  const litre = (ml: number) => `${(ml / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 2 })} l`
   return (
     <>
       <Stepper title={relDay(date)} sub={fmtDay(date)} onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} onReset={date === today() ? undefined : () => setDate(today())} />
       <div className="cols">
         <div>
-          <Card title="Kalorien" action={<button className="link" onClick={() => setGoals(true)}>Ziele</button>}>
-            <Ring value={sum.kcal} max={goal.kcal ?? 0} label={`${sum.kcal} Kilokalorien gegessen${goal.kcal ? ` von ${goal.kcal}` : ''}`}>
+          <Card title={tr('Kalorien')} action={<button className="link" onClick={() => setGoals(true)}>{tr('Ziele')}</button>}>
+            <Ring value={sum.kcal} max={goal.kcal ?? 0} label={tr('{0} Kilokalorien gegessen{1}', sum.kcal, goal.kcal ? tr(' von {0}', goal.kcal) : '')}>
               <strong><Num>{num(left === null ? sum.kcal : Math.abs(left))}</Num></strong>
-              <span>{left === null ? 'kcal gegessen' : left >= 0 ? 'kcal übrig' : 'kcal über Ziel'}</span>
-              {left !== null && <small>{num(sum.kcal)} von {num(goal.kcal!)}</small>}
+              <span>{left === null ? tr('kcal gegessen') : left >= 0 ? tr('kcal übrig') : tr('kcal über Ziel')}</span>
+              {left !== null && <small>{num(sum.kcal)}{tr(' von ')}{num(goal.kcal!)}</small>}
             </Ring>
-            {goal.kcal === null && <button className="btn" onClick={() => setGoals(true)}>Kalorienziel festlegen</button>}
+            {goal.kcal === null && <button className="btn" onClick={() => setGoals(true)}>{tr('Kalorienziel festlegen')}</button>}
             <div className="macros">
-              {([['Protein', sum.protein, goal.protein], ['Kohlenhydrate', sum.carbs, goal.carbs]] as const).map(([l, v, g]) => (
+              {([['Protein', sum.protein, goal.protein], [tr('Kohlenhydrate'), sum.carbs, goal.carbs]] as const).map(([l, v, g]) => (
                 <div key={l}><span>{l}</span><b>{num(v)} g{g !== null && <em> / {num(g)} g</em>}</b><Bar value={v} max={g ?? 0} label={l} /></div>
               ))}
             </div>
           </Card>
-          <Card title="Wasser und Obst">
-            <div className="intake"><div><b><Num pop>{litre(water)}</Num><em> / {litre(goal.water)}</em></b><span>Wasser, je Glas 250 ml</span></div><Count label="Glas Wasser" value={Math.round(water / GLASS)} onMinus={() => bump('water', -GLASS)} onPlus={() => bump('water', GLASS)} /></div>
-            <Bar value={water} max={goal.water} label="Wasser" />
-            <div className="intake"><div><b><Num pop>{num(fruit)}</Num><em> / {num(goal.fruit)}</em></b><span>Portionen Obst, je eine Handvoll</span></div><Count label="Portion Obst" value={fruit} onMinus={() => bump('fruit', -1)} onPlus={() => bump('fruit', 1)} /></div>
-            <Bar value={fruit} max={goal.fruit} label="Obst" />
+          <Card title={tr('Wasser und Obst')}>
+            <div className="intake"><div><b><Num pop>{litre(water)}</Num><em> / {litre(goal.water)}</em></b><span>{tr('Wasser, je Glas 250 ml')}</span></div><Count label={tr('Glas Wasser')} value={Math.round(water / GLASS)} onMinus={() => bump('water', -GLASS)} onPlus={() => bump('water', GLASS)} /></div>
+            <Bar value={water} max={goal.water} label={tr('Wasser')} />
+            <div className="intake"><div><b><Num pop>{num(fruit)}</Num><em> / {num(goal.fruit)}</em></b><span>{tr('Portionen Obst, je eine Handvoll')}</span></div><Count label={tr('Portion Obst')} value={fruit} onMinus={() => bump('fruit', -1)} onPlus={() => bump('fruit', 1)} /></div>
+            <Bar value={fruit} max={goal.fruit} label={tr('Obst')} />
           </Card>
         </div>
         <Slide k={date}>
@@ -67,7 +68,7 @@ export function Food() {
               <Card key={m} className="meal">
                 <header className="card-head">
                   <h2><button className="fold" aria-expanded={wide === m} disabled={!mine.length} onClick={() => setWide(wide === m ? null : m)}><span>{label}{mine.length > 0 && <Chevron />}</span></button></h2>
-                  <span className="meal-add">{mine.length > 0 && <span className="muted"><Num>{num(nutrients(mine.map((i) => i.data)).kcal)}</Num> kcal</span>}<button className="round accent" aria-label={`${label}: Lebensmittel hinzufügen`} onClick={() => setAdd(m)}><AddIcon count={mine.length} /></button></span>
+                  <span className="meal-add">{mine.length > 0 && <span className="muted"><Num>{num(nutrients(mine.map((i) => i.data)).kcal)}</Num> kcal</span>}<button className="round accent" aria-label={tr('{0}: Lebensmittel hinzufügen', label)} onClick={() => setAdd(m)}><AddIcon count={mine.length} /></button></span>
                 </header>
                 <Expand open={wide === m && mine.length > 0}>
                   <ul className="rows"><Items>{mine.map((i) => <Li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{num(i.data.grams)} g{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{num(nutrients([i.data]).kcal)} kcal</span></button></Li>)}</Items></ul>
@@ -81,15 +82,15 @@ export function Food() {
       {add && <AddSheet key="add" title={MEALS.find(([m]) => m === add)![1]} onClose={() => setAdd(null)} onAdd={(f, grams) => { store.set(`food/${date}/${uid()}`, { ...f, grams, meal: add, at: Date.now() } satisfies FoodEntry); setWide(add) }} />}
       {edit && (
         <Sheet key="edit" title={edit.data.name} onClose={() => setEdit(null)}>
-          <Amount food={edit.data} grams={edit.data.grams} action="Speichern" onDone={(grams) => { store.set(edit.id, { ...edit.data, grams }); setEdit(null) }} />
-          <DeleteButton onDelete={() => { remove(edit.id, `${edit.data.name} entfernt`); setEdit(null) }}>Entfernen</DeleteButton>
+          <Amount food={edit.data} grams={edit.data.grams} action={tr('Speichern')} onDone={(grams) => { store.set(edit.id, { ...edit.data, grams }); setEdit(null) }} />
+          <DeleteButton onDelete={() => { remove(edit.id, tr('{0} entfernt', edit.data.name)); setEdit(null) }}>{tr('Entfernen')}</DeleteButton>
         </Sheet>
       )}
       {goals && (
-        <Sheet key="goals" title="Tagesziele" onClose={() => setGoals(false)}>
-          {([['Kalorien', 'kcal', 'kcal'], ['Protein', 'protein', 'g'], ['Kohlenhydrate', 'carbs', 'g']] as const).map(([l, k, u]) => <label key={k} className="row"><span>{l}</span><NumInput value={goal[k]} suffix={u} placeholder="–" onChange={(n) => setGoal({ ...goal, [k]: n !== null && n > 0 ? n : null })} /></label>)}
-          {([['Wasser', 'water', 'ml'], ['Obst', 'fruit', 'Port.']] as const).map(([l, k, u]) => <label key={k} className="row"><span>{l}</span><NumInput value={goal[k]} suffix={u} onChange={(n) => n !== null && n > 0 && setGoal({ ...goal, [k]: n })} /></label>)}
-          <button className="btn primary" onClick={() => setGoals(false)}>Fertig</button>
+        <Sheet key="goals" title={tr('Tagesziele')} onClose={() => setGoals(false)}>
+          {([[tr('Kalorien'), 'kcal', 'kcal'], ['Protein', 'protein', 'g'], [tr('Kohlenhydrate'), 'carbs', 'g']] as const).map(([l, k, u]) => <label key={k} className="row"><span>{l}</span><NumInput value={goal[k]} suffix={u} placeholder="–" onChange={(n) => setGoal({ ...goal, [k]: n !== null && n > 0 ? n : null })} /></label>)}
+          {([[tr('Wasser'), 'water', 'ml'], [tr('Obst'), 'fruit', tr('Port.')]] as const).map(([l, k, u]) => <label key={k} className="row"><span>{l}</span><NumInput value={goal[k]} suffix={u} onChange={(n) => n !== null && n > 0 && setGoal({ ...goal, [k]: n })} /></label>)}
+          <button className="btn primary" onClick={() => setGoals(false)}>{tr('Fertig')}</button>
         </Sheet>
       )}
       </AnimatePresence>
@@ -103,9 +104,9 @@ function Amount({ food, grams, action, onDone }: { food: F; grams: number; actio
   const ok = g !== null && g > 0
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (ok) onDone(g) }}>
-      <Field label="Menge"><NumInput data-autofocus value={g} suffix="g" onChange={setG} /></Field>
-      <div className="chips">{[...new Set([food.portion ?? 100, 50, 100, 200])].map((x) => <button type="button" key={x} className="chip" aria-pressed={g === x} onClick={() => setG(x)}>{x === food.portion ? `1 Portion (${x} g)` : `${x} g`}</button>)}</div>
-      <div className="facts"><div><b>{num(n.kcal)}</b><span>kcal</span></div><div><b>{num(n.protein)} g</b><span>Protein</span></div><div><b>{num(n.carbs)} g</b><span>Kohlenhydrate</span></div></div>
+      <Field label={tr('Menge')}><NumInput data-autofocus value={g} suffix="g" onChange={setG} /></Field>
+      <div className="chips">{[...new Set([food.portion ?? 100, 50, 100, 200])].map((x) => <button type="button" key={x} className="chip" aria-pressed={g === x} onClick={() => setG(x)}>{x === food.portion ? tr('1 Portion ({0} g)', x) : `${x} g`}</button>)}</div>
+      <div className="facts"><div><b>{num(n.kcal)}</b><span>kcal</span></div><div><b>{num(n.protein)} g</b><span>Protein</span></div><div><b>{num(n.carbs)} g</b><span>{tr('Kohlenhydrate')}</span></div></div>
       <button className="btn primary" disabled={!ok}>{action}</button>
     </form>
   )
@@ -151,18 +152,18 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
   const list = (label: string, foods: F[]) => foods.length > 0 && (
     <section className="found"><h3>{label}</h3><ul className="rows">{foods.map((f, i) => {
       const on = favs.some((v) => same(v.data, f))
-      return <li key={i}><button onClick={() => setPick(f)}><span><b>{f.name}</b><span>{f.brand ? `${f.brand} · ` : ''}{num(f.kcal)} kcal je 100 g</span></span></button><button className={`ghost star ${on ? 'on' : ''}`} aria-label={`${f.name} als Favorit`} aria-pressed={on} onClick={() => star(f)}><Star on={on} /></button></li>
+      return <li key={i}><button onClick={() => setPick(f)}><span><b>{f.name}</b><span>{f.brand ? `${f.brand} · ` : ''}{num(f.kcal)}{tr(' kcal je 100 g')}</span></span></button><button className={`ghost star ${on ? 'on' : ''}`} aria-label={tr('{0} als Favorit', f.name)} aria-pressed={on} onClick={() => star(f)}><Star on={on} /></button></li>
     })}</ul></section>
   )
   if (pick) return (
     <Sheet key="amount" title={pick.name} onClose={onClose}>
-      <Amount food={pick} grams={pick.portion ?? 100} action="Hinzufügen" onDone={(g) => { onAdd(bare(pick), g); onClose() }} />
-      <button className="btn" onClick={() => setPick(null)}>Zurück zur Suche</button>
+      <Amount food={pick} grams={pick.portion ?? 100} action={tr('Hinzufügen')} onDone={(g) => { onAdd(bare(pick), g); onClose() }} />
+      <button className="btn" onClick={() => setPick(null)}>{tr('Zurück zur Suche')}</button>
     </Sheet>
   )
-  if (own) return <Sheet key="own" title="Eigenes Lebensmittel" onClose={onClose}><Own name={own.name} code={own.code} onBack={() => setOwn(null)} onSave={(f) => { store.set(`fav/${uid()}`, f); setOwn(null); setPick(f) }} /></Sheet>
+  if (own) return <Sheet key="own" title={tr('Eigenes Lebensmittel')} onClose={onClose}><Own name={own.name} code={own.code} onBack={() => setOwn(null)} onSave={(f) => { store.set(`fav/${uid()}`, f); setOwn(null); setPick(f) }} /></Sheet>
   if (scan) return (
-    <Sheet key="scan" title="Strichcode scannen" onClose={onClose}>
+    <Sheet key="scan" title={tr('Strichcode scannen')} onClose={onClose}>
       <Scan
         known={(code) => {
           const last = [...eaten].sort((a, b) => b.data.at - a.data.at).find((e) => e.data.code === code)?.data
@@ -179,19 +180,19 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
   return (
     <Sheet key="search" tall title={title} onClose={onClose}>
       <div className="search">
-        <input type="search" data-autofocus aria-label="Lebensmittel suchen" placeholder="Lebensmittel suchen" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className="round accent" aria-label="Strichcode scannen" onClick={() => setScan(true)}><ScanIcon /></button>
+        <input type="search" data-autofocus aria-label={tr('Lebensmittel suchen')} placeholder={tr('Lebensmittel suchen')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="button" className="round accent" aria-label={tr('Strichcode scannen')} onClick={() => setScan(true)}><ScanIcon /></button>
       </div>
-      {list('Favoriten', f)}
-      {!term && list('Zuletzt gegessen', recent)}
-      {list('Grundnahrungsmittel', base)}
-      {term && list('Produkte', web.hits)}
-      {web.state === 'busy' && <p className="empty" role="status">Sucht Produkte …</p>}
-      {web.state === 'error' && <p className="empty">Die Produktsuche ist gerade nicht erreichbar. Grundnahrungsmittel und Favoriten gehen weiter.</p>}
-      {web.state === 'ok' && web.q !== '' && !web.hits.length && !base.length && !f.length && <p className="empty">Nichts gefunden. Leg es mit den Werten von der Packung selbst an.</p>}
-      {!term && !f.length && !recent.length && <p className="empty">Such nach einem Lebensmittel oder einer Marke. Mit dem Stern merkst du dir, was du oft isst.</p>}
-      {term && <small className="muted">Produktdaten: Open Food Facts</small>}
-      <div className="sheet-foot"><button className="btn" onClick={() => setOwn({ name: term })}>Eigenes Lebensmittel anlegen</button></div>
+      {list(tr('Favoriten'), f)}
+      {!term && list(tr('Zuletzt gegessen'), recent)}
+      {list(tr('Grundnahrungsmittel'), base)}
+      {term && list(tr('Produkte'), web.hits)}
+      {web.state === 'busy' && <p className="empty" role="status">{tr('Sucht Produkte …')}</p>}
+      {web.state === 'error' && <p className="empty">{tr('Die Produktsuche ist gerade nicht erreichbar. Grundnahrungsmittel und Favoriten gehen weiter.')}</p>}
+      {web.state === 'ok' && web.q !== '' && !web.hits.length && !base.length && !f.length && <p className="empty">{tr('Nichts gefunden. Leg es mit den Werten von der Packung selbst an.')}</p>}
+      {!term && !f.length && !recent.length && <p className="empty">{tr('Such nach einem Lebensmittel oder einer Marke. Mit dem Stern merkst du dir, was du oft isst.')}</p>}
+      {term && <small className="muted">{tr('Produktdaten: Open Food Facts')}</small>}
+      <div className="sheet-foot"><button className="btn" onClick={() => setOwn({ name: term })}>{tr('Eigenes Lebensmittel anlegen')}</button></div>
     </Sheet>
   )
 }
@@ -202,16 +203,16 @@ function Own({ name: n0, code, onSave, onBack }: { name: string; code?: string; 
   const ok = !!name.trim() && v.kcal !== null && v.kcal >= 0 && (v.protein ?? 0) >= 0 && (v.carbs ?? 0) >= 0
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ name: name.trim(), kcal: v.kcal!, protein: v.protein ?? 0, carbs: v.carbs ?? 0, ...(code && { code }) }) }}>
-      {code && <p className="note">Für dieses Produkt gibt es noch keine Nährwerte. Trag sie einmal ein, beim nächsten Scan kennt ASCEND es.</p>}
+      {code && <p className="note">{tr('Für dieses Produkt gibt es noch keine Nährwerte. Trag sie einmal ein, beim nächsten Scan kennt ASCEND es.')}</p>}
       <Field label="Name"><input data-autofocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <p className="note">Werte je 100 g</p>
-      <Field label="Kalorien"><NumInput value={v.kcal} suffix="kcal" onChange={(kcal) => setV({ ...v, kcal })} /></Field>
+      <p className="note">{tr('Werte je 100 g')}</p>
+      <Field label={tr('Kalorien')}><NumInput value={v.kcal} suffix="kcal" onChange={(kcal) => setV({ ...v, kcal })} /></Field>
       <div className="two">
         <Field label="Protein"><NumInput value={v.protein} suffix="g" onChange={(protein) => setV({ ...v, protein })} /></Field>
-        <Field label="Kohlenhydrate"><NumInput value={v.carbs} suffix="g" onChange={(carbs) => setV({ ...v, carbs })} /></Field>
+        <Field label={tr('Kohlenhydrate')}><NumInput value={v.carbs} suffix="g" onChange={(carbs) => setV({ ...v, carbs })} /></Field>
       </div>
-      <button className="btn primary" disabled={!ok}>Weiter zur Menge</button>
-      <button type="button" className="btn" onClick={onBack}>Zurück</button>
+      <button className="btn primary" disabled={!ok}>{tr('Weiter zur Menge')}</button>
+      <button type="button" className="btn" onClick={onBack}>{tr('Zurück')}</button>
     </form>
   )
 }

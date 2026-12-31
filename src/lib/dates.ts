@@ -1,3 +1,4 @@
+import { LOCALE, tr } from './lang'
 // Datumswerte sind überall lokale ISO-Strings: Tag "2027-01-31", Monat "2027-01", Woche "2027-W05".
 const p2 = (n: number) => String(n).padStart(2, '0')
 
@@ -44,7 +45,7 @@ export const monthsOfWeek = (w: string) => {
 }
 
 const f = (o: Intl.DateTimeFormatOptions) => {
-  const x = new Intl.DateTimeFormat('de-DE', o)
+  const x = new Intl.DateTimeFormat(LOCALE, o)
   return (s: string) => x.format(parse(s))
 }
 export const fmtWeekday = f({ weekday: 'long' })
@@ -54,11 +55,11 @@ export const fmtFull = f({ weekday: 'long', day: 'numeric', month: 'long', year:
 export const fmtMonth = f({ month: 'long', year: 'numeric' })
 export const fmtMonthShort = f({ month: 'short' })
 export const fmtWeek = (w: string) =>
-  `KW ${Number(w.slice(6))} · ${fmtShort(weekStart(w))} – ${fmtShort(addDays(weekStart(w), 6))}`
+  tr('KW {0} · {1} – {2}', Number(w.slice(6)), fmtShort(weekStart(w)), fmtShort(addDays(weekStart(w), 6)))
 export const relDay = (s: string) => {
   const t = today()
-  if (s === t) return 'Heute'
-  if (s === addDays(t, -1)) return 'Gestern'
-  if (s === addDays(t, 1)) return 'Morgen'
+  if (s === t) return tr('Heute')
+  if (s === addDays(t, -1)) return tr('Gestern')
+  if (s === addDays(t, 1)) return tr('Morgen')
   return fmtWeekday(s)
 }

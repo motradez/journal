@@ -1,6 +1,7 @@
 import { addDays, monthOf } from './dates'
 import { round2 } from './num'
 import type { DayGoal, FoodEntry, Goal, Item, Payout, Trade, Tx } from './types'
+import { tr } from './lang'
 
 export const emptyGoals = (): DayGoal[] => [0, 1, 2].map(() => ({ text: '', done: false }))
 export const doneCount = (g: DayGoal[] | undefined) => (g ?? []).filter((x) => x.done && x.text.trim()).length
@@ -46,7 +47,7 @@ export function monthTx(txs: Item<Tx>[], payouts: Item<Payout>[], ym: string): I
     .filter((p) => monthOf(p.data.date) === ym)
     .map((p): Item<Tx> => ({
       id: p.id,
-      data: { type: 'income', date: p.data.date, category: PAYOUTS, amount: p.data.amount, note: 'aus Trading', monthly: false, until: null, at: p.data.at },
+      data: { type: 'income', date: p.data.date, category: PAYOUTS, amount: p.data.amount, note: tr('aus Trading'), monthly: false, until: null, at: p.data.at },
     }))
   return [...own, ...auto]
 }

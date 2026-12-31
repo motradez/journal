@@ -1,4 +1,5 @@
 import type { Food } from './types'
+import { tr } from './lang'
 
 /** Übliche Grundnahrungsmittel; gerundete Richtwerte je 100 g, `portion` in Gramm. */
 const T = `Apfel|52|0.3|11.5|150
@@ -70,7 +71,7 @@ Pizza Margherita|240|10|30|350`
 
 export const BASICS: Food[] = T.split('\n').map((l) => {
   const [name, kcal, protein, carbs, portion] = l.split('|')
-  return { name, kcal: +kcal, protein: +protein, carbs: +carbs, portion: +portion }
+  return { name: tr(name), kcal: +kcal, protein: +protein, carbs: +carbs, portion: +portion }
 })
 
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss')

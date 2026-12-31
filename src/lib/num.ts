@@ -1,18 +1,22 @@
-/** Liest deutsche und englische Schreibweise: "1.234,50", "12,5", "12.5", "1.234" (= 1234). */
-export function parseNum(input: string): number | null {
+import { LOCALE, lang } from './lang'
+
+/** Liest deutsche und englische Schreibweise: "1.234,50", "12,5", "12.5". Bei "1.234" und "1,234" entscheidet die Sprache der App. */
+export function parseNum(input: string, english = lang === 'en'): number | null {
   let s = input.replace(/[\s€']/g, '').replace('−', '-')
   if (!s) return null
-  if (s.includes(',')) {
+  if (english && /^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) {
+    s = s.replace(/,/g, '')
+  } else if (s.includes(',')) {
     s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
-  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+  } else if (!english && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
     s = s.replace(/\./g, '')
   }
   if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return null
   return Number(s)
 }
-export const toInput = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
+export const toInput = (n: number | null | undefined) => (n == null ? '' : lang === 'en' ? String(n) : String(n).replace('.', ','))
 
-const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat('de-DE', o)
+const nf = (o: Intl.NumberFormatOptions) => new Intl.NumberFormat(LOCALE, o)
 const cents = nf({ style: 'currency', currency: 'EUR' })
 const whole = nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 const plain = nf({ maximumFractionDigits: 1 })

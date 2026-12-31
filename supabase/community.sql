@@ -1,4 +1,4 @@
--- Community: Freunde, Einladungen und geteilte Summen. Nach schema.sql einmal im SQL Editor ausführen.
+-- Community: Freunde, Einladungen, geteilte Summen und Erinnerungen. Nach schema.sql einmal im SQL Editor ausführen.
 -- Mehrfaches Ausführen schadet nicht. Die Tabelle records bleibt unberührt: Einträge sieht weiterhin nur, wem sie gehören.
 begin;
 
@@ -26,6 +26,16 @@ create table if not exists public.stats (
   data       jsonb not null check (jsonb_typeof(data) = 'object' and octet_length(data::text) < 500),
   updated_at timestamptz not null default now(),
   primary key (user_id, period)
+);
+
+-- Erinnerung der Woche: ein Foto mit kurzem Text je Person und Woche. tag ändert sich mit dem Foto, so lädt die App jedes nur einmal.
+create table if not exists public.memories (
+  user_id uuid not null default auth.uid() references public.profiles (user_id) on delete cascade,
+  week    text not null check (week ~ '^[0-9]{4}-W[0-9]{2}$'),
+  text    text not null default '' check (char_length(text) <= 140),
+  photo   text not null check (octet_length(photo) <= 500000 and photo ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$'),
+  tag     text generated always as (md5(photo)) stored,
+  primary key (user_id, week)
 );
 
 -- Was nicht freigegeben ist, wird hier gestrichen, egal was die App schickt.
@@ -114,13 +124,15 @@ alter table public.profiles enable row level security;
 alter table public.friends  enable row level security;
 alter table public.invites  enable row level security;
 alter table public.stats    enable row level security;
+alter table public.memories enable row level security;
 alter table public.app_owner      enable row level security;
 alter table public.allowed_emails enable row level security;
-revoke all on public.profiles, public.friends, public.invites, public.stats, public.app_owner, public.allowed_emails from anon, authenticated;
+revoke all on public.profiles, public.friends, public.invites, public.stats, public.memories, public.app_owner, public.allowed_emails from anon, authenticated;
 grant select, insert, update (name, share) on public.profiles to authenticated;
 grant select, delete on public.friends to authenticated;
 grant select, delete, insert (owner) on public.invites to authenticated;
 grant select, insert, update on public.stats to authenticated;
+grant select, insert, update, delete on public.memories to authenticated;
 grant select, delete, insert (email) on public.allowed_emails to authenticated;
 
 drop policy if exists "profil sehen" on public.profiles;
@@ -155,6 +167,14 @@ create policy "summen sehen" on public.stats for select to authenticated using (
     where (f.a = (select auth.uid()) and f.b = stats.user_id) or (f.b = (select auth.uid()) and f.a = stats.user_id)));
 create policy "summen anlegen" on public.stats for insert to authenticated with check (user_id = (select auth.uid()));
 create policy "summen ändern" on public.stats for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+drop policy if exists "erinnerungen sehen" on public.memories;
+drop policy if exists "eigene erinnerungen" on public.memories;
+create policy "erinnerungen sehen" on public.memories for select to authenticated using (
+  exists (select 1 from public.friends f
+    where (f.a = (select auth.uid()) and f.b = memories.user_id) or (f.b = (select auth.uid()) and f.a = memories.user_id)));
+create policy "eigene erinnerungen" on public.memories for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 commit;

@@ -6,10 +6,11 @@ import type { Goal, Item } from '../lib/types'
 import { Check, Plus } from '../ui/icons'
 import { Items, Li } from '../ui/motion'
 import { Sheet, Tick } from '../ui/ui'
+import { tr } from '../lib/lang'
 
 /** Eine Etappe ohne Monat trägt nur das Jahr als Zeitraum und wartet darauf, eingeplant zu werden. */
 export const dated = (period: string) => period.length > 4
-export const monthName = (period: string) => (dated(period) ? fmtMonth(period) : 'Noch kein Monat')
+export const monthName = (period: string) => (dated(period) ? fmtMonth(period) : tr('Noch kein Monat'))
 const byMonth = (a: Item<Goal>, b: Item<Goal>) =>
   +dated(b.data.period) - +dated(a.data.period) || a.data.period.localeCompare(b.data.period) || a.data.at - b.data.at
 
@@ -47,7 +48,7 @@ export function nextPeriod(year: string, steps: Item<Goal>[], now: string) {
 /** Etappenlinie unter einem Fenster: ein Punkt je Monatsziel, die geschafften zuerst. */
 export function StageLine({ total, done }: { total: number; done: number }) {
   return (
-    <span className="stages" role="img" aria-label={`${done} von ${total} Etappen geschafft`} style={{ '--d': total > 16 ? '3px' : total > 8 ? '7px' : '11px' } as React.CSSProperties}>
+    <span className="stages" role="img" aria-label={tr('{0} von {1} Etappen geschafft', done, total)} style={{ '--d': total > 16 ? '3px' : total > 8 ? '7px' : '11px' } as React.CSSProperties}>
       {Array.from({ length: total }, (_, i) => <i key={i} className={i < done ? 'on' : i === done ? 'next' : ''} />)}
     </span>
   )
@@ -73,7 +74,7 @@ export function Route({ total, done, reached }: { total: number; done: number; r
   const top = reached || (total > 0 && done === total)
   const r = total > 16 ? 3.5 : total > 9 ? 5 : 6.5
   return (
-    <div className={top ? 'route summit' : 'route'} role="img" aria-label={top ? 'Gipfel erreicht' : total ? `Bergroute: ${done} von ${total} Etappen geschafft` : 'Bergroute, noch ohne Etappen'}>
+    <div className={top ? 'route summit' : 'route'} role="img" aria-label={top ? tr('Gipfel erreicht') : total ? tr('Bergroute: {0} von {1} Etappen geschafft', done, total) : tr('Bergroute, noch ohne Etappen')}>
       <img src={berg} alt="" width="1360" height="980" draggable={false} />
       <svg viewBox="0 0 340 245" aria-hidden="true">
         <defs>
@@ -103,10 +104,10 @@ export function Route({ total, done, reached }: { total: number; done: number; r
 export function GoalDetail({ goal, goals, onToggle, onAdd, onEdit, onClose }: { goal: Item<Goal>; goals: Item<Goal>[]; onToggle: (g: Item<Goal>) => void; onAdd: () => void; onEdit: (g: Item<Goal>) => void; onClose: () => void }) {
   const { all, done, next } = stepsOf(goal.id, goals)
   const reached = goal.data.done
-  const say = reached ? 'Ziel erreicht. Du stehst ganz oben.'
-    : !all.length ? 'Noch keine Etappen. Welcher erste Schritt bringt dich näher?'
-    : next ? `${done} von ${all.length} Etappen geschafft`
-    : 'Alle Etappen geschafft. Hast du dein Ziel erreicht?'
+  const say = reached ? tr('Ziel erreicht. Du stehst ganz oben.')
+    : !all.length ? tr('Noch keine Etappen. Welcher erste Schritt bringt dich näher?')
+    : next ? tr('{0} von {1} Etappen geschafft', done, all.length)
+    : tr('Alle Etappen geschafft. Hast du dein Ziel erreicht?')
   return (
     <Sheet title={goal.data.title} onClose={onClose}>
       {/* Der Rahmen hält die Höhe; allein schrumpft das Bild, sobald die Karte scrollt. */}
@@ -119,15 +120,15 @@ export function GoalDetail({ goal, goals, onToggle, onAdd, onEdit, onClose }: { 
               <Tick on={g.data.done} label={g.data.title} onClick={() => onToggle(g)} />
               <button className="goal-main" onClick={() => onEdit(g)}>
                 <b>{g.data.title}</b>
-                <span>{g.id === next?.id && !reached && <em>Nächste Etappe · </em>}{monthName(g.data.period)}</span>
+                <span>{g.id === next?.id && !reached && <em>{tr('Nächste Etappe · ')}</em>}{monthName(g.data.period)}</span>
               </button>
             </Li>
           ))}
         </Items></ul>
       )}
-      <button className="btn" onClick={onAdd}><Plus />{all.length ? 'Etappe' : 'Erste Etappe'}</button>
-      {(reached || (all.length > 0 && !next)) && <button className={reached ? 'btn' : 'btn primary'} onClick={() => onToggle(goal)}>{!reached && <Check />}{reached ? 'Doch noch nicht erreicht' : 'Ziel erreicht'}</button>}
-      <button className="btn plain" onClick={() => onEdit(goal)}>Ziel bearbeiten</button>
+      <button className="btn" onClick={onAdd}><Plus />{all.length ? tr('Etappe') : tr('Erste Etappe')}</button>
+      {(reached || (all.length > 0 && !next)) && <button className={reached ? 'btn' : 'btn primary'} onClick={() => onToggle(goal)}>{!reached && <Check />}{reached ? tr('Doch noch nicht erreicht') : tr('Ziel erreicht')}</button>}
+      <button className="btn plain" onClick={() => onEdit(goal)}>{tr('Ziel bearbeiten')}</button>
     </Sheet>
   )
 }

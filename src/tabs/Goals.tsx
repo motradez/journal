@@ -13,6 +13,7 @@ import { AreaSheet, Areas } from './Areas'
 import { Board } from './Board'
 import { GoalDetail, StageLine, dated, monthName, nextPeriod, openSteps, stepsOf, yearsFor } from './Milestones'
 import { Bar, DeleteButton, Field, Segmented, Sheet, Tick } from '../ui/ui'
+import { tr } from '../lib/lang'
 
 const WORDS: Record<GoalLevel, { title: string; one: string; kids: string; empty: string }> = {
   year: { title: 'Jahresziele', one: 'Jahresziel', kids: 'Monatszielen', empty: 'Wo willst du am Ende des Jahres stehen?' },
@@ -54,21 +55,21 @@ export function Goals({ only }: { only?: { level: 'month' | 'week'; period: stri
     return (
       <section className={`card goals ${level}`}>
         <header className="card-head">
-          <div><h2>{level === 'year' ? 'Vision Board' : WORDS[level].title}</h2><p className="muted">{level === 'year' ? `Jahresziele ${label}` : label}</p></div>
+          <div><h2>{level === 'year' ? 'Vision Board' : tr(WORDS[level].title)}</h2><p className="muted">{level === 'year' ? tr('Jahresziele {0}', label) : label}</p></div>
           {!only && <div className="stepper-btns">
-            <button className="round" aria-label={`${WORDS[level].title}: zurück`} onClick={() => step(-1)}><Left /></button>
-            <button className="round" aria-label={`${WORDS[level].title}: weiter`} onClick={() => step(1)}><Right /></button>
+            <button className="round" aria-label={tr('{0}: zurück', tr(WORDS[level].title))} onClick={() => step(-1)}><Left /></button>
+            <button className="round" aria-label={tr('{0}: weiter', tr(WORDS[level].title))} onClick={() => step(1)}><Right /></button>
           </div>}
         </header>
         <Slide k={period}>
         {level === 'year'
-          ? <Board goals={items} hint={WORDS.year.empty} caption={entry} onOpen={(g) => setOpen(g.id)} onAdd={add} />
+          ? <Board goals={items} hint={tr(WORDS.year.empty)} caption={entry} onOpen={(g) => setOpen(g.id)} onAdd={add} />
           : <>
-            {!items.length && <p className="empty">{WORDS[level].empty}</p>}
+            {!items.length && <p className="empty">{tr(WORDS[level].empty)}</p>}
             <ul className="list"><Items>{items.map((g) => <Li key={g.id} className={g.data.done ? 'done' : ''}>{entry(g)}</Li>)}</Items></ul>
           </>}
         </Slide>
-        <button className="btn add" onClick={add}><AddIcon key={period} count={items.length} />{WORDS[level].one}</button>
+        <button className="btn add" onClick={add}><AddIcon key={period} count={items.length} />{tr(WORDS[level].one)}</button>
       </section>
     )
   }
@@ -81,7 +82,7 @@ export function Goals({ only }: { only?: { level: 'month' | 'week'; period: stri
           <button className="goal-main" onClick={() => setOpen(id)}>
             <b>{g.title}</b>
             {all.length > 0 && <StageLine total={all.length} done={done} />}
-            <span className="then">{g.done ? 'Erreicht' : next ? `Als Nächstes: ${next.data.title}` : all.length ? 'Alle Etappen geschafft' : 'Noch keine Etappen'}</span>
+            <span className="then">{g.done ? tr('Erreicht') : next ? tr('Als Nächstes: {0}', next.data.title) : all.length ? tr('Alle Etappen geschafft') : tr('Noch keine Etappen')}</span>
           </button>
         </>
       )
@@ -93,8 +94,8 @@ export function Goals({ only }: { only?: { level: 'month' | 'week'; period: stri
         <Tick on={g.done} label={g.title} onClick={() => toggle({ id, data: g })} />
         <button className="goal-main" onClick={() => setEdit({ id, goal: g })}>
           <b>{g.title}</b>
-          <span>{parent ? `${g.level === 'month' ? 'Etappe für' : 'Für'}: ${parent.data.title}` : 'Noch nicht verknüpft'}</span>
-          {g.level !== 'week' && p.total > 0 && <><span>{p.done} von {p.total} {WORDS[g.level].kids} geschafft</span><Bar value={p.done} max={p.total} label={`Fortschritt ${g.title}`} /></>}
+          <span>{parent ? `${g.level === 'month' ? tr('Etappe für') : tr('Für')}: ${parent.data.title}` : tr('Noch nicht verknüpft')}</span>
+          {g.level !== 'week' && p.total > 0 && <><span>{p.done}{tr(' von ')}{p.total} {tr(WORDS[g.level].kids)}{tr(' geschafft')}</span><Bar value={p.done} max={p.total} label={tr('Fortschritt {0}', g.title)} /></>}
         </button>
       </>
     )
@@ -102,7 +103,7 @@ export function Goals({ only }: { only?: { level: 'month' | 'week'; period: stri
   return (
     <>
       {only ? section(only.level, only.period, only.level === 'month' ? fmtMonth(only.period) : fmtWeek(only.period), () => {}) : <>
-      <div className="stepper"><div><h1>Ziele</h1><p>Woche für Woche zum Jahresziel</p></div></div>
+      <div className="stepper"><div><h1>{tr('Ziele')}</h1><p>{tr('Woche für Woche zum Jahresziel')}</p></div></div>
       <div className="ladder">
         {section('year', year, year, (n) => setYear(String(+year + n)))}
         {section('month', month, fmtMonth(month), (n) => setMonth(addMonths(month, n)))}
@@ -130,7 +131,7 @@ export function Goals({ only }: { only?: { level: 'month' | 'week'; period: stri
           onPick={({ id, data }) => {
             const { period } = edit.goal
             store.set(id, { ...data, period })
-            offerUndo(`Für ${fmtMonth(period)} eingeplant`, () => { const now = store.get<Goal>(id); if (now) store.set(id, { ...now, period: data.period }) })
+            offerUndo(tr('Für {0} eingeplant', fmtMonth(period)), () => { const now = store.get<Goal>(id); if (now) store.set(id, { ...now, period: data.period }) })
             setEdit(null)
           }}
           onClose={() => setEdit(null)}
@@ -141,7 +142,7 @@ export function Goals({ only }: { only?: { level: 'month' | 'week'; period: stri
             for (const k of kids) { if (k.data.level === 'month' && !dated(k.data.period)) store.remove(k.id); else store.set(k.id, { ...k.data, parent: null }) }
             store.remove(id)
             if (id === open) setOpen(null)
-            offerUndo('Ziel gelöscht', () => {
+            offerUndo(tr('Ziel gelöscht'), () => {
               store.set(id, old)
               for (const { id: kid, data } of kids) { const now = store.get<Goal>(kid); if (!now) { if (!dated(data.period)) store.set(kid, data) } else if (!now.parent) store.set(kid, { ...now, parent: id }) }
             })
@@ -172,18 +173,18 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
   const when = level !== 'month' || dated(period) ? period : year || nextPeriod(y, [], today())
   const save = () => { if (title.trim()) onSave({ ...edit.goal, period: when, title: title.trim(), parent: parent || null, area, ...(level === 'year' && { model }) }) }
   return (
-    <Sheet title={edit.id ? 'Ziel bearbeiten' : `Neues ${WORDS[level].one}`} onClose={onClose}>
-      {edit.pick && <Segmented label="Art" value={how} onChange={setHow} options={[['new', 'Neu eintragen'], ['pick', 'Etappe wählen']]} />}
+    <Sheet title={edit.id ? tr('Ziel bearbeiten') : tr(`Neues ${WORDS[level].one}`)} onClose={onClose}>
+      {edit.pick && <Segmented label={tr('Art')} value={how} onChange={setHow} options={[['new', tr('Neu eintragen')], ['pick', tr('Etappe wählen')]]} />}
       {how === 'pick' ? <StepPicker month={edit.goal.period} goals={goals} onPick={onPick} /> : (
       <form onSubmit={(e) => { e.preventDefault(); save() }}>
-        <Field label="Ziel"><input data-autofocus value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label={tr('Ziel')}><input data-autofocus value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         {level !== 'year' && (list.length
-          ? <Field label={level === 'month' ? 'Etappe von' : 'Zahlt ein auf'}><select value={parent} onChange={(e) => setParent(e.target.value)}><option value="">Nicht verknüpft</option>{list.map((p) => <option key={p.id} value={p.id}>{p.data.title}</option>)}</select></Field>
-          : <p className="note">Lege zuerst ein {level === 'month' ? 'Jahresziel' : 'Monatsziel'} an, dann kannst du dieses Ziel damit verknüpfen.</p>)}
-        {level === 'month' && <Field label="Monat"><select value={when} onChange={(e) => setPeriod(e.target.value)}>{year && <option value={year}>{monthName(year)}</option>}{months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}</select></Field>}
-        <Field label="Lebensbereich"><select value={area} onChange={(e) => setArea(e.target.value)}><option value="">{from ? `Wie das verknüpfte Ziel (${areaName(from)})` : 'Keiner'}</option>{AREAS.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select></Field>
-        {level === 'year' && <Field label="3D-Modell"><select value={model ?? 'auto'} onChange={(e) => setModel(e.target.value === 'auto' ? undefined : e.target.value)}><option value="auto">{`Passend zum Titel (${MODELS.find(([id]) => id === guess(title))?.[1] ?? 'keins gefunden'})`}</option><option value="">Keins</option>{MODELS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></Field>}
-        <button className="btn primary" disabled={!title.trim()}>Speichern</button>
+          ? <Field label={level === 'month' ? tr('Etappe von') : tr('Zahlt ein auf')}><select value={parent} onChange={(e) => setParent(e.target.value)}><option value="">{tr('Nicht verknüpft')}</option>{list.map((p) => <option key={p.id} value={p.id}>{p.data.title}</option>)}</select></Field>
+          : <p className="note">{level === 'month' ? tr('Lege zuerst ein Jahresziel an, dann kannst du dieses Ziel damit verknüpfen.') : tr('Lege zuerst ein Monatsziel an, dann kannst du dieses Ziel damit verknüpfen.')}</p>)}
+        {level === 'month' && <Field label={tr('Monat')}><select value={when} onChange={(e) => setPeriod(e.target.value)}>{year && <option value={year}>{monthName(year)}</option>}{months.map((m) => <option key={m} value={m}>{fmtMonth(m)}</option>)}</select></Field>}
+        <Field label={tr('Lebensbereich')}><select value={area} onChange={(e) => setArea(e.target.value)}><option value="">{from ? tr('Wie das verknüpfte Ziel ({0})', areaName(from)) : tr('Keiner')}</option>{AREAS.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select></Field>
+        {level === 'year' && <Field label={tr('3D-Modell')}><select value={model ?? 'auto'} onChange={(e) => setModel(e.target.value === 'auto' ? undefined : e.target.value)}><option value="auto">{tr('Passend zum Titel ({0})', MODELS.find(([id]) => id === guess(title))?.[1] ?? tr('keins gefunden'))}</option><option value="">{tr('Keins')}</option>{MODELS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></Field>}
+        <button className="btn primary" disabled={!title.trim()}>{tr('Speichern')}</button>
         {edit.id && <DeleteButton onDelete={onDelete} />}
       </form>
       )}
@@ -194,14 +195,14 @@ function GoalSheet({ edit, goals, parents, onSave, onPick, onDelete, onClose }: 
 /** Offene Etappen der Jahresziele; ein Tipp holt eine in den Monat. */
 function StepPicker({ month, goals, onPick }: { month: string; goals: Item<Goal>[]; onPick: (g: Item<Goal>) => void }) {
   const groups = openSteps(month, goals)
-  if (!groups.length) return <p className="empty">Keine offenen Etappen. Öffne ein Jahresziel im Vision Board und füge dort Etappen hinzu.</p>
+  if (!groups.length) return <p className="empty">{tr('Keine offenen Etappen. Öffne ein Jahresziel im Vision Board und füge dort Etappen hinzu.')}</p>
   return (
     <div className="picker">
-      <p className="note">Tippe auf eine Etappe, um sie für {fmtMonth(month)} einzuplanen.</p>
+      <p className="note">{tr('Tippe auf eine Etappe, um sie für ')}{fmtMonth(month)}{tr(' einzuplanen.')}</p>
       {groups.map(({ goal, steps }) => (
         <section key={goal.id}>
           <h3>{goal.data.title}</h3>
-          <ul className="rows">{steps.map((s) => <li key={s.id}><button type="button" onClick={() => onPick(s)}><span><b>{s.data.title}</b><span>{dated(s.data.period) ? `Bisher ${fmtMonth(s.data.period)}` : monthName(s.data.period)}</span></span><Plus /></button></li>)}</ul>
+          <ul className="rows">{steps.map((s) => <li key={s.id}><button type="button" onClick={() => onPick(s)}><span><b>{s.data.title}</b><span>{dated(s.data.period) ? tr('Bisher {0}', fmtMonth(s.data.period)) : monthName(s.data.period)}</span></span><Plus /></button></li>)}</ul>
         </section>
       ))}
     </div>

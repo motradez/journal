@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useRec } from '../lib/data'
 import { Face } from '../ui/icons'
 import { Area, Card, Line, NumInput, Segmented } from '../ui/ui'
+import { tr } from '../lib/lang'
 
 const media = (q: string) => {
   const m = matchMedia(q)
@@ -22,11 +23,11 @@ export function Spread({ name, plan, review, habits, book }: { name: string; pla
   const both = useBoth()
   const [page, setPage] = useState<Page>(lastPage[name] ?? 'plan')
   const shown = both && page === 'review' ? 'plan' : page
-  const options: [Page, string][] = both ? [['plan', 'Plan & Reflexion']] : [['plan', 'Plan'], ['review', 'Reflexion']]
+  const options: [Page, string][] = both ? [['plan', tr('Plan & Reflexion')]] : [['plan', 'Plan'], ['review', tr('Reflexion')]]
   if (habits) options.unshift(['habits', 'Habits'])
   return (
     <div className="spread">
-      {options.length > 1 && <div className="half"><Segmented label="Seite" value={shown} onChange={(p) => { lastPage[name] = p; setPage(p) }} options={options} /></div>}
+      {options.length > 1 && <div className="half"><Segmented label={tr('Seite')} value={shown} onChange={(p) => { lastPage[name] = p; setPage(p) }} options={options} /></div>}
       {shown === 'habits' ? habits : both ? book || <div className="cols"><div>{plan}</div><div>{review}</div></div> : shown === 'plan' ? plan : review}
     </div>
   )
@@ -52,7 +53,7 @@ export function Text({ id, title, hint, rows = 2 }: { id: string; title: string;
   return <Card title={title}><Area aria-label={title} placeholder={hint} rows={rows} value={v} onChange={set} /></Card>
 }
 
-const MOODS = ['Schlecht', 'Zäh', 'Okay', 'Gut', 'Großartig']
+const MOODS = [tr('Schlecht'), tr('Zäh'), tr('Okay'), tr('Gut'), tr('Großartig')]
 export function Mood({ id, label }: { id: string; label: string }) {
   const [mood, set] = useRec<number>(id, 0)
   return (
@@ -73,8 +74,8 @@ export function Duration({ id, label }: { id: string; label: string }) {
   return (
     <div className="measure">
       <span>{label}</span>
-      <NumInput aria-label={`${label}, Stunden`} value={h} suffix="Std." onChange={(x) => time(x, m)} />
-      <NumInput aria-label={`${label}, Minuten`} value={m} suffix="Min." onChange={(x) => time(h, x)} />
+      <NumInput aria-label={tr('{0}, Stunden', label)} value={h} suffix={tr('Std.')} onChange={(x) => time(x, m)} />
+      <NumInput aria-label={tr('{0}, Minuten', label)} value={m} suffix={tr('Min.')} onChange={(x) => time(h, x)} />
     </div>
   )
 }

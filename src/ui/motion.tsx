@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useAnimate, useReducedMotion, type HTMLMotionProps } from 'motion/react'
+import { lang } from '../lib/lang'
 
 export const SPRING = { type: 'spring', bounce: 0, duration: 0.4 } as const
 
@@ -34,10 +35,11 @@ export const Items = ({ children }: { children: ReactNode }) => <AnimatePresence
  * Jede Stelle bekommt einen festen Namen, am Komma ausgerichtet: Einer bleiben Einer, Zehntel bleiben Zehntel.
  * Von rechts gezählt wären bei „0,5“ → „0,75“ alle Stellen neu und sprängen, statt zu rollen.
  */
+const POINT = lang === 'en' ? '.' : ','
 export function places(text: string): [key: string, char: string][] {
   const chars = [...text]
   const first = chars.findIndex((c) => /\d/.test(c)), last = chars.findLastIndex((c) => /\d/.test(c))
-  const comma = chars.indexOf(',', first), end = comma > first && comma < last ? comma : last + 1
+  const comma = chars.indexOf(POINT, first), end = comma > first && comma < last ? comma : last + 1
   return chars.map((c, i) => [first < 0 || i < first ? `vor${i}` : i > last ? `nach${i - last}` : i < end ? `ganz${end - i}` : `komma${i - end}`, c])
 }
 

@@ -70,6 +70,18 @@ export const endFriendship = async (me: string, friend: string) => {
   ok(await supabase!.from('friends').delete().eq('a', a).eq('b', b))
 }
 
+export type Memory = { user_id: string; text: string; tag: string; photo: string }
+const photos = new Map<string, string>()
+/** Fragt regelmäßig nur nach den Texten und lädt jedes Foto einmal. */
+export async function loadMemories(week: string): Promise<Memory[]> {
+  const list = ok(await supabase!.from('memories').select('user_id,text,tag').eq('week', week)) as Omit<Memory, 'photo'>[]
+  const need = list.filter((m) => !photos.has(m.tag)).map((m) => m.user_id)
+  if (need.length) for (const p of ok(await supabase!.from('memories').select('tag,photo').eq('week', week).in('user_id', need)) as { tag: string; photo: string }[]) photos.set(p.tag, p.photo)
+  return list.flatMap((m) => (photos.has(m.tag) ? [{ ...m, photo: photos.get(m.tag)! }] : []))
+}
+export const saveMemory = async (me: string, week: string, text: string, photo: string) => void ok(await supabase!.from('memories').upsert({ user_id: me, week, text, photo }, { onConflict: 'user_id,week' }))
+export const dropMemory = async (me: string, week: string) => void ok(await supabase!.from('memories').delete().eq('user_id', me).eq('week', week))
+
 const sent = new Map<string, string>()
 let seen = ''
 /** Lädt nur Summen hoch, nur freigegebene und nur, wenn es ein Profil gibt. */

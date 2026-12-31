@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useStore } from '../lib/data'
 import { UndoIcon } from './icons'
 import { SPRING } from './motion'
+import { tr } from '../lib/lang'
 
 type Offer = { id: number; text: string; back: () => void }
 const TIME = 7000
@@ -43,10 +44,10 @@ export function UndoToast() {
       <AnimatePresence mode="popLayout">
         {offer && (
           <motion.div key={offer.id} className="toast" initial={{ y: 60, opacity: 0, scale: 0.94 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 60, opacity: 0, scale: 0.94 }} transition={SPRING}>
-            <span className="ellipsis">{done ? 'Wieder da' : offer.text}</span>
+            <span className="ellipsis">{done ? tr('Wieder da') : offer.text}</span>
             <button disabled={done} onClick={() => { offer.back(); setDone(true) }}>
               <motion.span animate={{ rotate: done ? -360 : 0 }} transition={{ type: 'spring', bounce: 0.25, duration: 0.7 }}><UndoIcon /></motion.span>
-              Rückgängig
+              {tr('Rückgängig')}
             </button>
             {!done && <i style={{ animationDuration: `${TIME}ms` }} />}
           </motion.div>

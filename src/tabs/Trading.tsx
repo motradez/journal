@@ -10,6 +10,7 @@ import { AddIcon, Items, Li, Num, Slide } from '../ui/motion'
 import { useRemove } from '../ui/undo'
 import { PnlChart } from '../ui/PnlChart'
 import { Card, DeleteButton, Field, NumInput, Segmented, Sheet, Stepper } from '../ui/ui'
+import { tr } from '../lib/lang'
 
 type Range = 'month' | 'year' | 'all'
 const tone = (n: number) => (n > 0 ? 'gain' : n < 0 ? 'loss' : '')
@@ -48,17 +49,17 @@ export function Trading() {
       <div className="cols">
         <div>
           <Card className="hero">
-            <span className="muted">PnL im {fmtMonth(month).split(' ')[0]}</span>
+            <span className="muted">{tr('PnL im ')}{fmtMonth(month).split(' ')[0]}</span>
             <strong className={`${tone(monthPnl)} ${signed(monthPnl).length > 9 ? 'long' : ''}`}><Num>{signed(monthPnl)}</Num></strong>
-            <span className="muted">Ausgezahlt: {eur(paid(month))} im Monat, {eur(paid(''))} insgesamt</span>
-            {points.length ? <PnlChart key={range + month} points={points} /> : <p className="empty">Trage deinen ersten Trade ein, dann erscheint hier deine Kurve.</p>}
-            <Segmented label="Zeitraum" value={range} onChange={setRange} options={[['month', 'Monat'], ['year', 'Jahr'], ['all', 'Gesamt']]} />
+            <span className="muted">{tr('Ausgezahlt: ')}{eur(paid(month))}{tr(' im Monat, ')}{eur(paid(''))}{tr(' insgesamt')}</span>
+            {points.length ? <PnlChart key={range + month} points={points} /> : <p className="empty">{tr('Trage deinen ersten Trade ein, dann erscheint hier deine Kurve.')}</p>}
+            <Segmented label={tr('Zeitraum')} value={range} onChange={setRange} options={[['month', tr('Monat')], ['year', tr('Jahr')], ['all', tr('Gesamt')]]} />
           </Card>
         </div>
         <Slide k={month}>
-          <Card title="Kalender">
+          <Card title={tr('Kalender')}>
             <div className="cal">
-              {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => <span key={d} className="cal-h">{d}</span>)}
+              {[tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa'), tr('So')].map((d) => <span key={d} className="cal-h">{d}</span>)}
               {Array.from({ length: daysInMonth(month) }, (_, i) => {
                 const d = `${month}-${String(i + 1).padStart(2, '0')}`
                 const v = byDay.get(d)
@@ -69,10 +70,10 @@ export function Trading() {
                 )
               })}
             </div>
-            <p className="cal-key muted"><i /> Payout an diesem Tag</p>
+            <p className="cal-key muted"><i />{tr(' Payout an diesem Tag')}</p>
           </Card>
           <Card title={fmtDay(day)} action={byDay.has(day) && <b className={tone(byDay.get(day)!)}>{signed(byDay.get(day)!)}</b>}>
-            {!dayTrades.length && !dayPayouts.length && <p className="empty">Keine Einträge an diesem Tag.</p>}
+            {!dayTrades.length && !dayPayouts.length && <p className="empty">{tr('Keine Einträge an diesem Tag.')}</p>}
             <ul className="rows"><Items>
               {dayTrades.map((t) => (
                 <Li key={t.id}><button onClick={() => setOpen({ kind: 'trade', item: t })}>
@@ -115,22 +116,22 @@ function TradeSheet({ item, date, onClose, onDone }: Props<Trade>) {
   const [rr, setRr] = useState<number | null>(t?.rr ?? null)
   const [d, setD] = useState(t?.date ?? date)
   return (
-    <Sheet title={item ? 'Trade bearbeiten' : 'Neuer Trade'} onClose={onClose}>
+    <Sheet title={item ? tr('Trade bearbeiten') : tr('Neuer Trade')} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         if (amount === null || !d) return
         store.set(item?.id ?? `trade/${uid()}`, { date: d, side, rr, pnl: round2(win === 'win' ? Math.abs(amount) : -Math.abs(amount)), at: t?.at ?? Date.now() } satisfies Trade)
         onDone(d)
       }}>
-        <Segmented label="Richtung" value={side} onChange={setSide} options={[['long', 'Long'], ['short', 'Short']]} />
-        <Segmented label="Ergebnis" value={win} onChange={setWin} options={[['win', 'Gewinn'], ['loss', 'Verlust']]} />
+        <Segmented label={tr('Richtung')} value={side} onChange={setSide} options={[['long', 'Long'], ['short', 'Short']]} />
+        <Segmented label={tr('Ergebnis')} value={win} onChange={setWin} options={[['win', tr('Gewinn')], ['loss', tr('Verlust')]]} />
         <div className="two">
           <Field label="PnL"><NumInput data-autofocus value={amount} suffix="€" placeholder="0" onChange={(n) => { if (n !== null && n < 0) setWin('loss'); setAmount(n) }} /></Field>
-          <Field label="RR"><NumInput value={rr} placeholder="z. B. 2,5" onChange={setRr} /></Field>
+          <Field label="RR"><NumInput value={rr} placeholder={tr('z. B. 2,5')} onChange={setRr} /></Field>
         </div>
-        <Field label="Datum"><input type="date" required value={d} onChange={(e) => setD(e.target.value)} /></Field>
-        <button className="btn primary" disabled={amount === null || !d}>Speichern</button>
-        {item && <DeleteButton onDelete={() => { remove(item.id, 'Trade gelöscht'); onDone(t!.date) }} />}
+        <Field label={tr('Datum')}><input type="date" required value={d} onChange={(e) => setD(e.target.value)} /></Field>
+        <button className="btn primary" disabled={amount === null || !d}>{tr('Speichern')}</button>
+        {item && <DeleteButton onDelete={() => { remove(item.id, tr('Trade gelöscht')); onDone(t!.date) }} />}
       </form>
     </Sheet>
   )
@@ -143,13 +144,13 @@ function PayoutSheet({ item, date, onClose, onDone }: Props<Payout>) {
   const [d, setD] = useState(item?.data.date ?? date)
   const ok = amount !== null && amount > 0 && !!d
   return (
-    <Sheet title={item ? 'Payout bearbeiten' : 'Neuer Payout'} onClose={onClose}>
+    <Sheet title={item ? tr('Payout bearbeiten') : tr('Neuer Payout')} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (ok) { store.set(item?.id ?? `payout/${uid()}`, { date: d, amount: round2(amount), at: item?.data.at ?? Date.now() } satisfies Payout); onDone(d) } }}>
-        <Field label="Betrag"><NumInput data-autofocus value={amount} suffix="€" placeholder="0" onChange={setAmount} /></Field>
-        <Field label="Datum"><input type="date" required value={d} onChange={(e) => setD(e.target.value)} /></Field>
-        <p className="note">Zählt in deinen Finanzen automatisch als Einnahme.</p>
-        <button className="btn primary" disabled={!ok}>Speichern</button>
-        {item && <DeleteButton onDelete={() => { remove(item.id, 'Payout gelöscht'); onDone(item.data.date) }} />}
+        <Field label={tr('Betrag')}><NumInput data-autofocus value={amount} suffix="€" placeholder="0" onChange={setAmount} /></Field>
+        <Field label={tr('Datum')}><input type="date" required value={d} onChange={(e) => setD(e.target.value)} /></Field>
+        <p className="note">{tr('Zählt in deinen Finanzen automatisch als Einnahme.')}</p>
+        <button className="btn primary" disabled={!ok}>{tr('Speichern')}</button>
+        {item && <DeleteButton onDelete={() => { remove(item.id, tr('Payout gelöscht')); onDone(item.data.date) }} />}
       </form>
     </Sheet>
   )

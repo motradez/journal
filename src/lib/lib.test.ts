@@ -14,7 +14,11 @@ import type { Goal, Item, Trade, Tx } from './types'
 import { habitRun, isDue, monthCells, reorder, score } from './habits'
 import { areaOf } from './areas'
 import { quoteOf, thoughtOf } from './words'
+import { BASICS } from './foods'
+import en from './en'
+import { tr } from './lang'
 import { layout } from '../tabs/Board'
+import { fit } from './photo'
 import { startYear } from '../tabs/Goals'
 import { nextPeriod, onTrail, openSteps, stepsOf } from '../tabs/Milestones'
 
@@ -389,4 +393,37 @@ describe('Gewohnheiten verschieben', () => {
     expect(reorder(list, ['a', 'b', 'c', 'd'])).toEqual([])
   })
   it('klappt auch bei gleichen Zeiten', () => expect(after([h('a', 5), h('b', 5), h('c', 5)], ['c', 'a', 'b'])).toEqual(['c', 'a', 'b']))
+})
+
+describe('Englisch', () => {
+  const files = import.meta.glob<string>(['../**/*.{ts,tsx}', '!./*.test.ts', '!./en.ts', '!./lang.ts'], { eager: true, query: '?raw', import: 'default' })
+  const list = (text: string) => [...text.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1])
+  const between = (file: string, from: string, to: string) => files[file].split(from)[1].split(to)[0]
+  const holes = (s: string) => [...new Set(s.match(/\{\d\}/g))].sort().join()
+
+  it('übersetzt jeden Text aus dem Code', () => {
+    const texts = Object.values(files).flatMap((src) => [...src.matchAll(/\btr\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]))
+    expect(texts.length).toBeGreaterThan(400)
+    expect(texts.filter((t) => !Object.hasOwn(en, t))).toEqual([])
+  })
+  it('übersetzt auch Listen, die deutsch gespeichert werden', () => {
+    const cats = list(between('../tabs/Finance.tsx', "const CATS: Record<Tx['type'], string[]> = {", '\n}')), check = list(between('../tabs/Week.tsx', 'const CHECK = [', ']'))
+    const goals = list(between('../tabs/Goals.tsx', 'const WORDS', '\n}')).filter(Boolean)
+    expect([cats.length, check.length, goals.length]).toEqual([17, 10, 11])
+    const same = /^(Avocado|Mango|Kiwi|Ananas|Cola|Butter|Pizza Margherita|Mozzarella|Gouda)/
+    expect([...cats, ...check, ...goals, ...BASICS.map((f) => f.name)].filter((t) => !Object.hasOwn(en, t) && !same.test(t))).toEqual([])
+    for (const one of ['Jahresziel', 'Monatsziel', 'Wochenziel']) expect(en).toHaveProperty([`Neues ${one}`])
+  })
+  it('behält alle Platzhalter', () => expect(Object.entries(en).filter(([de, e]) => holes(de) !== holes(e))).toEqual([]))
+  it('bleibt ohne Wörterbuch deutsch und setzt Werte ein', () => expect(tr('Für {0} eingeplant', 'Mai $&')).toBe('Für Mai $& eingeplant'))
+  it('liest Zahlen in englischer Schreibweise', () => {
+    expect(['1,234', '1,234.50', '12,5', '12.5', '1.234', '-2,500'].map((s) => parseNum(s, true))).toEqual([1234, 1234.5, 12.5, 12.5, 1.234, -2500])
+    expect(parseNum('1.234', false)).toBe(1234)
+  })
+})
+
+describe('Erinnerung der Woche', () => {
+  it('verkleinert im richtigen Seitenverhältnis und vergrößert nie', () => {
+    expect([fit(4032, 3024, 1440), fit(3024, 4032, 1440), fit(800, 600, 1440), fit(9000, 2, 800)]).toEqual([[1440, 1080], [1080, 1440], [800, 600], [800, 1]])
+  })
 })

@@ -5,6 +5,7 @@ import { addDays, daysInMonth, fmtDay, fmtMonthShort, relDay, today } from '../l
 import type { DayGoal } from '../lib/types'
 import { Num, Slide } from '../ui/motion'
 import { Card, Stepper, useWidth } from '../ui/ui'
+import { tr } from '../lib/lang'
 
 const LABEL = 34
 
@@ -48,19 +49,19 @@ export function YearView({ onOpen }: { onOpen: (d: string) => void }) {
     setYear(y)
     setSel(y === now.slice(0, 4) ? now : `${y}-01-01`)
   }
-  const text = (d: string) => (levels.has(d) ? `${levels.get(d)} von 3 Zielen geschafft` : d > now ? 'Liegt noch vor dir' : 'Keine Ziele eingetragen')
+  const text = (d: string) => (levels.has(d) ? tr('{0} von 3 Zielen geschafft', levels.get(d)) : d > now ? tr('Liegt noch vor dir') : tr('Keine Ziele eingetragen'))
   return (
     <>
-      <Stepper title={year} sub="Jeder Punkt ist ein Tag" onPrev={() => go(-1)} onNext={() => go(1)} />
+      <Stepper title={year} sub={tr('Jeder Punkt ist ein Tag')} onPrev={() => go(-1)} onNext={() => go(1)} />
       <div className="stats">
-        <div><b><Num>{String(run)}</Num></b><span>{run === 1 ? 'Tag' : 'Tage'} in Serie</span></div>
-        <div><b><Num>{String(full)}</Num></b><span>{full === 1 ? 'Tag' : 'Tage'} mit 3 von 3</span></div>
-        <div><b><Num>{String(reached)}</Num></b><span>{reached === 1 ? 'Ziel' : 'Ziele'} geschafft</span></div>
+        <div><b><Num>{String(run)}</Num></b><span>{run === 1 ? tr('Tag in Serie') : tr('Tage in Serie')}</span></div>
+        <div><b><Num>{String(full)}</Num></b><span>{full === 1 ? tr('Tag mit 3 von 3') : tr('Tage mit 3 von 3')}</span></div>
+        <div><b><Num>{String(reached)}</Num></b><span>{reached === 1 ? tr('Ziel geschafft') : tr('Ziele geschafft')}</span></div>
       </div>
       <Card className="year">
         <div ref={ref}>
           {w > 0 && (
-            <Slide k={year}><svg width={w} height={rowH * 12} tabIndex={0} role="application" aria-label={`Jahr ${year}. Mit den Pfeiltasten Tag wählen, Eingabe öffnet ihn. Gewählt: ${fmtDay(sel)}, ${text(sel)}`} onPointerDown={at} onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && at(e)} onClick={(e) => (e.nativeEvent as globalThis.PointerEvent).pointerType === 'mouse' && onOpen(sel)} onKeyDown={key}>
+            <Slide k={year}><svg width={w} height={rowH * 12} tabIndex={0} role="application" aria-label={tr('Jahr {0}. Mit den Pfeiltasten Tag wählen, Eingabe öffnet ihn. Gewählt: {1}, {2}', year, fmtDay(sel), text(sel))} onPointerDown={at} onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && at(e)} onClick={(e) => (e.nativeEvent as globalThis.PointerEvent).pointerType === 'mouse' && onOpen(sel)} onKeyDown={key}>
               {Array.from({ length: 12 }, (_, m) => {
                 const ym = `${year}-${String(m + 1).padStart(2, '0')}`
                 return (
@@ -83,9 +84,9 @@ export function YearView({ onOpen }: { onOpen: (d: string) => void }) {
             </svg></Slide>
           )}
         </div>
-        <div className="legend"><span>Ziele am Tag</span>{[0, 1, 2, 3].map((n) => <span key={n}><i className={`l${n}`} />{n}</span>)}</div>
+        <div className="legend"><span>{tr('Ziele am Tag')}</span>{[0, 1, 2, 3].map((n) => <span key={n}><i className={`l${n}`} />{n}</span>)}</div>
         <button className="picked" onClick={() => onOpen(sel)}>
-          <span><b>{relDay(sel)}, {fmtDay(sel)}</b><span>{text(sel)}</span></span><em>Öffnen</em>
+          <span><b>{relDay(sel)}, {fmtDay(sel)}</b><span>{text(sel)}</span></span><em>{tr('Öffnen')}</em>
         </button>
       </Card>
     </>

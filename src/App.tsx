@@ -17,6 +17,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Slide } from './ui/motion'
 import { UndoToast } from './ui/undo'
 import { FinanceIcon, FoodIcon, Gear, GoalIcon, JournalIcon, PeopleIcon, TradeIcon } from './ui/icons'
+import { tr } from './lib/lang'
 
 type User = { id: string; email: string | null }
 const USER_KEY = 'journal:user'
@@ -60,11 +61,11 @@ export function App() {
 
 type Tab = 'journal' | 'goals' | 'trading' | 'finance' | 'food' | 'community'
 const TABS: [Tab, string, () => ReactNode][] = [
-  ['goals', 'Ziele', GoalIcon],
+  ['goals', tr('Ziele'), GoalIcon],
   ['journal', 'Journal', JournalIcon],
   ['trading', 'Trading', TradeIcon],
-  ['finance', 'Finanzen', FinanceIcon],
-  ['food', 'Ernährung', FoodIcon],
+  ['finance', tr('Finanzen'), FinanceIcon],
+  ['food', tr('Ernährung'), FoodIcon],
   ['community', 'Community', PeopleIcon],
 ]
 
@@ -130,14 +131,14 @@ function Main({ user }: { user: User | null }) {
   return (
     <StoreCtx value={store}>
      <MotionConfig reducedMotion="user">
-      <button className="round gear" aria-label="Einstellungen" onClick={() => setSettings(true)}>
+      <button className="round gear" aria-label={tr('Einstellungen')} onClick={() => setSettings(true)}>
         <Gear />
         {(state === 'error' || !user) && <span className="dot" />}
       </button>
-      {store.full && <p className="error banner" role="alert">Der Speicher dieses Browsers ist voll. Neue Einträge überleben kein Neuladen, bis sie synchronisiert sind.</p>}
+      {store.full && <p className="error banner" role="alert">{tr('Der Speicher dieses Browsers ist voll. Neue Einträge überleben kein Neuladen, bis sie synchronisiert sind.')}</p>}
       <main className="page"><Slide k={at} className="view"><View key={day} /></Slide></main>
       <UndoToast />
-      <nav className="tabs" aria-label="Bereiche">
+      <nav className="tabs" aria-label={tr('Bereiche')}>
         <span className="tabs-thumb" style={{ width: `calc((100% - 2 * var(--side)) / ${TABS.length})`, transform: `translateX(${at * 100}%)` }} />
         {TABS.map(([t, label, Icon]) => (
           <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => pick(t)}><Icon /><span>{label}</span></button>

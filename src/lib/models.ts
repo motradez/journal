@@ -1,20 +1,21 @@
 import type { Goal } from './types'
+import { tr } from './lang'
 
 /** Die 3D-Modelle fürs Vision Board (models/goals.py) und die Wörter, an denen sie ein Ziel erkennen. Der erste Treffer gilt. */
 export const MODELS: [id: string, label: string, words: RegExp][] = [
-  ['santos', 'Uhr', /\buhr\b|cartier|santos/i],
-  ['waage', 'Waage', /\d\s*kg\b|gewicht|\bwiegen/i],
-  ['hantel', 'Hantel', /\bgym\b|training|fitness|\bsport/i],
-  ['dollar', 'Geldbündel', /payout|auszahlung/i],
-  ['pnl', 'Kerzenchart', /\bpnl\b|trading|\btrade/i],
-  ['auszeit', 'Trading-Platz mit Doktorhut', /auszeit|studium/i],
-  ['urlaub', 'Urlaubskoffer', /urlaub|\breise|weltreise|verreisen/i],
-  ['baum', 'Geldbaum', /invest|aktie|\betfs?\b|depot/i],
+  ['santos', tr('Uhr'), /\buhr\b|cartier|santos/i],
+  ['waage', tr('Waage'), /\d\s*kg\b|gewicht|\bwiegen/i],
+  ['hantel', tr('Hantel'), /\bgym\b|training|fitness|\bsport/i],
+  ['dollar', tr('Geldbündel'), /payout|auszahlung/i],
+  ['pnl', tr('Kerzenchart'), /\bpnl\b|trading|\btrade/i],
+  ['auszeit', tr('Trading-Platz mit Doktorhut'), /auszeit|studium/i],
+  ['urlaub', tr('Urlaubskoffer'), /urlaub|\breise|weltreise|verreisen/i],
+  ['baum', tr('Geldbaum'), /invest|aktie|\betfs?\b|depot/i],
   ['tiktok', 'TikTok', /tiktok|follower/i],
   ['claude', 'Claude', /claude|\bai\b|\bki\b/i],
-  ['buecher', 'Bücherstapel', /buch|bücher|\blesen\b/i],
-  ['zimmer', 'Zimmer mit Schreibtisch', /founder|zimmer|wohnung/i],
-  ['wuerfel', 'Zauberwürfel', /skill|fähigkeit|\blernen\b/i],
+  ['buecher', tr('Bücherstapel'), /buch|bücher|\blesen\b/i],
+  ['zimmer', tr('Zimmer mit Schreibtisch'), /founder|zimmer|wohnung/i],
+  ['wuerfel', tr('Zauberwürfel'), /skill|fähigkeit|\blernen\b/i],
 ]
 
 const files = import.meta.glob<string>('../assets/models/*.webp', { eager: true, query: '?url', import: 'default' })

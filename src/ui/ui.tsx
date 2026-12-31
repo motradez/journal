@@ -3,6 +3,7 @@ import { animate, useMotionValue, useMotionValueEvent, usePresence } from 'motio
 import { parseNum, toInput } from '../lib/num'
 import { Check, Close, Left, Minus, Plus, Right } from './icons'
 import { Num } from './motion'
+import { tr } from '../lib/lang'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -28,9 +29,9 @@ export function Card({ title, action, children, className = '' }: { title?: stri
 }
 
 export function Stepper({ title, sub, onPrev, onNext, onReset, ring }: { title: string; sub?: string; onPrev: () => void; onNext: () => void; onReset?: () => void; ring?: ReactNode }) {
-  const prev = <button className="round" aria-label="Zurück" onClick={onPrev}><Left /></button>
-  const next = <button className="round" aria-label="Weiter" onClick={onNext}><Right /></button>
-  const reset = onReset && <button className="pill" onClick={onReset}>Heute</button>
+  const prev = <button className="round" aria-label={tr('Zurück')} onClick={onPrev}><Left /></button>
+  const next = <button className="round" aria-label={tr('Weiter')} onClick={onNext}><Right /></button>
+  const reset = onReset && <button className="pill" onClick={onReset}>{tr('Heute')}</button>
   if (ring) return (
     <div className="stepper day">
       <div>
@@ -148,7 +149,7 @@ export function Sheet({ title, onClose, children, tall }: { title: string; onClo
         <header className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <span className="grip" />
           <h2 id={id}>{title}</h2>
-          <button type="button" className="round" aria-label="Schließen" onClick={close}><Close /></button>
+          <button type="button" className="round" aria-label={tr('Schließen')} onClick={close}><Close /></button>
         </header>
         <div className="sheet-body">{children}</div>
       </div>
@@ -188,7 +189,7 @@ export function PasswordInput(props: Omit<React.InputHTMLAttributes<HTMLInputEle
   return (
     <span className="num">
       <input {...props} type={show ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-      <button type="button" className="link" onClick={() => setShow(!show)}>{show ? 'Verbergen' : 'Anzeigen'}</button>
+      <button type="button" className="link" onClick={() => setShow(!show)}>{show ? tr('Verbergen') : tr('Anzeigen')}</button>
     </span>
   )
 }
@@ -246,10 +247,10 @@ export function Ring({ value, max, children, label }: { value: number; max: numb
 export const Count = ({ value, onMinus, onPlus, label }: { value: number; onMinus: () => void; onPlus: () => void; label: string }) => (
   <div className={`count ${value > 0 ? 'open' : ''}`}>
     <span className="count-more" inert={value <= 0}>
-      <button type="button" className="round" aria-label={`${label} weniger`} onClick={onMinus}><Minus /></button>
+      <button type="button" className="round" aria-label={tr('{0} weniger', label)} onClick={onMinus}><Minus /></button>
       <b><Num pop>{String(value)}</Num></b>
     </span>
-    <button type="button" className="round" aria-label={`${label} mehr`} onClick={onPlus}><Plus /></button>
+    <button type="button" className="round" aria-label={tr('{0} mehr', label)} onClick={onPlus}><Plus /></button>
   </div>
 )
 
@@ -265,6 +266,6 @@ export function useWidth() {
 }
 
 /** Löscht sofort; der Hinweis „Rückgängig“ holt es zurück. */
-export const DeleteButton = ({ onDelete, children = 'Löschen' }: { onDelete: () => void; children?: string }) => (
+export const DeleteButton = ({ onDelete, children = tr('Löschen') }: { onDelete: () => void; children?: string }) => (
   <button type="button" className="btn danger" onClick={onDelete}>{children}</button>
 )

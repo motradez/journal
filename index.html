@@ -15,7 +15,9 @@
       document.addEventListener('gesturestart', function (e) { e.preventDefault() }, { passive: false })
       // Gleich dunkel beginnen, der Vorspann folgt in src/lib/intro.ts
       try {
-        if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.intro = ''
+        var quiet = sessionStorage.getItem('journal:quiet') // nach dem Wechsel der Sprache
+        sessionStorage.removeItem('journal:quiet')
+        if (!quiet && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.intro = ''
       } catch (e) {}
     </script>
     <meta name="robots" content="noindex" />

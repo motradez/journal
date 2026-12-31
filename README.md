@@ -49,7 +49,7 @@ Reihenfolge einhalten, sonst kann sich kurz jeder ein Konto anlegen:
 2. Unter **Authentication** neue Registrierungen erlauben und die E-Mail-Bestätigung abschalten.
 3. In der App unter **Community** einen Namen eintragen, die E-Mail des Freundes freigeben und ihm einen Einladungslink schicken.
 
-Freunde sehen nur Summen je Woche und Monat, nie Einträge oder Finanzen. Wer die Datenbank betreibt, kann technisch alles lesen. Ohne eigenen E-Mail-Dienst können Freunde ein vergessenes Passwort nicht selbst zurücksetzen.
+Freunde sehen nur Summen je Woche und Monat und das Foto mit Text, das du als Erinnerung der Woche teilst, nie Einträge oder Finanzen. Gab es die Community schon ohne Erinnerungen, führe `supabase/community.sql` einfach noch einmal aus. Wer die Datenbank betreibt, kann technisch alles lesen. Ohne eigenen E-Mail-Dienst können Freunde ein vergessenes Passwort nicht selbst zurücksetzen.
 
 ## Gut zu wissen
 - Einträge landen zuerst auf dem Gerät und werden dann abgeglichen, auch nach Offline-Zeiten. Ändern zwei Geräte dasselbe Feld, gewinnt die zuletzt übertragene Fassung.

@@ -6,8 +6,9 @@ import { Slide } from '../ui/motion'
 import { Card, Line, Stepper } from '../ui/ui'
 import { Goals } from './Goals'
 import { Numbered, Text } from './pages'
+import { tr } from '../lib/lang'
 
-const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const DAYS = [tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa'), tr('So')]
 
 export function MonthPage({ onOpen }: { onOpen: (d: string) => void }) {
   const now = today()
@@ -20,7 +21,7 @@ export function MonthPage({ onOpen }: { onOpen: (d: string) => void }) {
   const [quote, by] = quoteOf(month)
   return (
     <>
-      <Stepper title={fmtMonth(month)} sub="Tippe auf einen Tag, um etwas einzutragen" onPrev={() => go(addMonths(month, -1))} onNext={() => go(addMonths(month, 1))} onReset={month === monthOf(now) ? undefined : () => go(monthOf(now))} />
+      <Stepper title={fmtMonth(month)} sub={tr('Tippe auf einen Tag, um etwas einzutragen')} onPrev={() => go(addMonths(month, -1))} onNext={() => go(addMonths(month, 1))} onReset={month === monthOf(now) ? undefined : () => go(monthOf(now))} />
       <Slide k={month} className="month">
         <div className="month-top">
           <Card className="planner">
@@ -37,13 +38,13 @@ export function MonthPage({ onOpen }: { onOpen: (d: string) => void }) {
             </div>
             <Picked key={picked} date={picked} onOpen={onOpen} />
           </Card>
-          <Numbered id={id('wins')} title="Erfolge" hint="Worauf bist du stolz?" count={2} />
+          <Numbered id={id('wins')} title={tr('Erfolge')} hint={tr('Worauf bist du stolz?')} count={2} />
         </div>
         <div className="month-low">
           <Goals only={{ level: 'month', period: month }} />
-          <Text id={id('notes')} title="Notizen" hint="Platz für alles andere" rows={5} />
+          <Text id={id('notes')} title={tr('Notizen')} hint={tr('Platz für alles andere')} rows={5} />
           <div>
-            <Text id={id('joy')} title="Darauf freue ich mich" hint="Was steht Schönes an?" />
+            <Text id={id('joy')} title={tr('Darauf freue ich mich')} hint={tr('Was steht Schönes an?')} />
             <figure className="quote"><blockquote>„{quote}“</blockquote><figcaption>{by}</figcaption></figure>
           </div>
         </div>
@@ -56,8 +57,8 @@ function Picked({ date, onOpen }: { date: string; onOpen: (d: string) => void })
   const [plan, set] = useRec(`day/${date}/plan`, '')
   return (
     <div className="picked-day">
-      <p><b>{relDay(date)}, {fmtDay(date)}</b><button className="link" onClick={() => onOpen(date)}>Tag öffnen</button></p>
-      <Line aria-label={`Was steht am ${fmtDay(date)} an?`} placeholder="Was steht an?" value={plan} onChange={set} />
+      <p><b>{relDay(date)}, {fmtDay(date)}</b><button className="link" onClick={() => onOpen(date)}>{tr('Tag öffnen')}</button></p>
+      <Line aria-label={tr('Was steht am {0} an?', fmtDay(date))} placeholder={tr('Was steht an?')} value={plan} onChange={set} />
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { loadReader, lookupCode, validCode } from '../lib/barcode'
 import type { Food } from '../lib/types'
 import { Field } from '../ui/ui'
+import { tr } from '../lib/lang'
 
 type Cam = 'start' | 'live' | 'denied' | 'none'
 
@@ -25,21 +26,21 @@ export function Scan({ known, onFood, onUnknown, onBack }: { known: (code: strin
 
   if (failed) return (
     <>
-      <p className="empty" role="alert">Die Produktdaten sind gerade nicht erreichbar. Prüfe dein Internet oder trag die Werte von der Packung selbst ein.</p>
-      <button className="btn primary" onClick={() => setFailed(false)}>Noch einmal versuchen</button>
-      <button className="btn" onClick={() => onUnknown(code!, '')}>Selbst eintragen</button>
+      <p className="empty" role="alert">{tr('Die Produktdaten sind gerade nicht erreichbar. Prüfe dein Internet oder trag die Werte von der Packung selbst ein.')}</p>
+      <button className="btn primary" onClick={() => setFailed(false)}>{tr('Noch einmal versuchen')}</button>
+      <button className="btn" onClick={() => onUnknown(code!, '')}>{tr('Selbst eintragen')}</button>
     </>
   )
   return (
     <>
       <Camera found={code} onCode={setCode} />
       <form onSubmit={(e) => { e.preventDefault(); const c = validCode(typed); if (c) setCode(c); else setWrong(true) }}>
-        <Field label="Oder Nummer unter dem Strichcode eintippen"><input inputMode="numeric" autoComplete="off" value={typed} aria-invalid={wrong} onChange={(e) => { setTyped(e.target.value); setWrong(false) }} /></Field>
-        {wrong && <p className="error" role="alert">Die Nummer stimmt nicht ganz. Sie hat 8, 12 oder 13 Ziffern.</p>}
-        <button className="btn" disabled={!typed.trim() || !!code}>Produkt suchen</button>
+        <Field label={tr('Oder Nummer unter dem Strichcode eintippen')}><input inputMode="numeric" autoComplete="off" value={typed} aria-invalid={wrong} onChange={(e) => { setTyped(e.target.value); setWrong(false) }} /></Field>
+        {wrong && <p className="error" role="alert">{tr('Die Nummer stimmt nicht ganz. Sie hat 8, 12 oder 13 Ziffern.')}</p>}
+        <button className="btn" disabled={!typed.trim() || !!code}>{tr('Produkt suchen')}</button>
       </form>
-      <button className="btn plain" onClick={onBack}>Zurück zur Suche</button>
-      <small className="muted">Das Kamerabild bleibt auf deinem Gerät. Nur die Nummer geht an Open Food Facts.</small>
+      <button className="btn plain" onClick={onBack}>{tr('Zurück zur Suche')}</button>
+      <small className="muted">{tr('Das Kamerabild bleibt auf deinem Gerät. Nur die Nummer geht an Open Food Facts.')}</small>
     </>
   )
 }
@@ -112,15 +113,15 @@ function Camera({ found, onCode }: { found: string | null; onCode: (code: string
 
   if (cam === 'denied' || cam === 'none') return (
     <div className="scan-off">
-      <p>{cam === 'denied' ? 'Die Kamera ist für ASCEND nicht erlaubt. Erlaube sie in den Einstellungen deines Browsers, am iPhone unter Einstellungen → Apps → Safari → Kamera.' : 'Die Kamera lässt sich gerade nicht öffnen. Du kannst die Nummer unten eintippen.'}</p>
-      <button className="btn" onClick={() => setRound(round + 1)}>Noch einmal versuchen</button>
+      <p>{cam === 'denied' ? tr('Die Kamera ist für ASCEND nicht erlaubt. Erlaube sie in den Einstellungen deines Browsers, am iPhone unter Einstellungen → Apps → Safari → Kamera.') : tr('Die Kamera lässt sich gerade nicht öffnen. Du kannst die Nummer unten eintippen.')}</p>
+      <button className="btn" onClick={() => setRound(round + 1)}>{tr('Noch einmal versuchen')}</button>
     </div>
   )
   return (
     <div className={`scan ${found ? 'hit' : ''}`}>
-      <video ref={video} playsInline muted aria-label="Kamerabild" />
+      <video ref={video} playsInline muted aria-label={tr('Kamerabild')} />
       <span className="scan-frame" />
-      <p role="status">{found ? 'Erkannt, sucht das Produkt …' : cam === 'start' ? 'Kamera startet …' : 'Strichcode in den Rahmen halten'}</p>
+      <p role="status">{found ? tr('Erkannt, sucht das Produkt …') : cam === 'start' ? tr('Kamera startet …') : tr('Strichcode in den Rahmen halten')}</p>
     </div>
   )
 }

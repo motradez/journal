@@ -3,6 +3,7 @@ import { ticks } from '../lib/calc'
 import { fmtShort } from '../lib/dates'
 import { signed, signedShort } from '../lib/num'
 import { useWidth } from './ui'
+import { tr } from '../lib/lang'
 
 type P = { date: string; day: number; total: number }
 const H = 210, TOP = 12, BOTTOM = 24, AXIS = 52
@@ -34,7 +35,7 @@ export function PnlChart({ points }: { points: P[] }) {
   return (
     <div className={`chart ${last.total < 0 ? 'neg' : ''}`} ref={ref} style={{ height: H }}>
       {w > 0 && (
-        <svg width={w} height={H} tabIndex={0} role="img" aria-label={`Summierter PnL, zuletzt ${signed(last.total)}`} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)} onKeyDown={key} onBlur={() => setHover(null)}>
+        <svg width={w} height={H} tabIndex={0} role="img" aria-label={tr('Summierter PnL, zuletzt {0}', signed(last.total))} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)} onKeyDown={key} onBlur={() => setHover(null)}>
           {t.map((v) => <g key={v}><line x1={AXIS} x2={w} y1={y(v)} y2={y(v)} className={v === 0 ? 'zero' : 'grid'} /><text x={AXIS - 8} y={y(v)} dy=".35em" textAnchor="end">{signedShort(v)}</text></g>)}
           <path d={area} className="wash" />
           <path d={line} className="line" />
@@ -46,7 +47,7 @@ export function PnlChart({ points }: { points: P[] }) {
       )}
       {cur !== null && (
         <div className="tip" style={x(cur) > w / 2 ? { right: w - x(cur) + 12 } : { left: x(cur) + 12 }} role="status">
-          <span>{fmtShort(pts[cur].date)}</span><b>{signed(pts[cur].total)}</b><span>Tag {signed(pts[cur].day)}</span>
+          <span>{fmtShort(pts[cur].date)}</span><b>{signed(pts[cur].total)}</b><span>{tr('Tag ')}{signed(pts[cur].day)}</span>
         </div>
       )}
     </div>
