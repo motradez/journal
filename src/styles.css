@@ -663,6 +663,7 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
 .scan-off .btn { background: var(--fill-2) }
 .people .avatar { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 650 }
 .rows.people li > button > span.avatar { flex: none }
+.rows li > button > span.face:not(:last-child) { display: grid; flex: none; font-size: 1rem; color: var(--accent) }
 @media (max-width: 30rem) { .tabs button { font-size: .625rem; letter-spacing: -.01em } }
 .ranking { list-style: none; display: grid; gap: .875rem }
 .ranking p { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .375rem }
@@ -705,6 +706,164 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
 .join { display: grid; gap: 1rem; max-width: 30rem }
 .paste { border-top: 1px solid var(--line); padding-top: 1rem }
 @media (min-width: 56rem) { .memories { margin-inline: 0; padding-inline: 0; scroll-padding: 0; grid-auto-columns: min(70%, 16rem) } .community { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem } }
+/* Feed im Stil von X */
+.x { --x-blue: #1d9bf0; --x-pink: #f91880; --x-green: #00ba7c; max-width: 37.5rem; margin: 0 -1rem; }
+.x button, .x a { color: inherit; text-decoration: none }
+.face { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; object-fit: cover; background: var(--accent-soft); color: var(--accent); font-weight: 650 }
+.x-pad { padding: 1rem }
+.x-top { display: flex; align-items: center; gap: .25rem; padding: .25rem 1rem .75rem; border-bottom: 1px solid var(--line) }
+.x-top h1 { flex: 1; min-width: 0; margin-left: .625rem; font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.x-top.sub { padding-left: .5rem }
+.x-top .face { width: 2.25rem; height: 2.25rem }
+.x-icon { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; flex: none }
+.x-icon svg { width: 1.375rem; height: 1.375rem }
+.x-icon > b { position: absolute; top: .25rem; right: .125rem; min-width: 1.125rem; padding: 0 .25rem; border-radius: 1rem; background: var(--x-blue); color: #fff; font-size: .6875rem; line-height: 1.125rem; text-align: center }
+.x-closed { padding: .875rem 1rem; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: .9375rem }
+.x-closed b { display: block; color: var(--ink); font-weight: 700 }
+.x-new { width: 100%; padding: .875rem; border-bottom: 1px solid var(--line) }
+.x .x-new { color: var(--x-blue) }
+.x-post { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: .75rem; padding: .75rem 1rem .375rem; border-bottom: 1px solid var(--line); cursor: pointer; font-size: .9375rem; line-height: 1.35 }
+.x-post > div { min-width: 0 }
+.x-post.line { border-bottom: 0 }
+.x-post.line::before { content: ''; position: absolute; left: calc(2.25rem - 1px); top: 3.5rem; bottom: -.5rem; width: 2px; background: var(--fill-2) }
+.x-post.big { display: block; cursor: auto; padding-bottom: 0 }
+.x-post.still { cursor: auto; padding-inline: 0; font-size: .9375rem }
+.x-post.still::before { left: calc(1.25rem - 1px) }
+.x-face { align-self: start; border-radius: 50% }
+.x-context { grid-column: 1 / -1; display: flex; align-items: center; gap: .75rem; margin: 0 0 .25rem 1.5rem; color: var(--ink-2); font-size: .8125rem; font-weight: 700 }
+.x-context svg { width: 1rem; height: 1rem; stroke-width: 2.2; flex: none }
+.x-post.big .x-context { margin-left: 0; gap: .5rem }
+.x-by { display: flex; align-items: center; gap: .25rem; color: var(--ink-2); white-space: nowrap; min-width: 0 }
+.x-by b { display: block; color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis }
+.x-by > button:first-child, .x-by > b { min-width: 0; flex: 0 1 auto; overflow: hidden }
+.x-by > span:not(.face) { flex: 0 3 auto; min-width: 2.5rem; overflow: hidden; text-overflow: ellipsis }
+.x .x-time { flex: none; color: var(--ink-2) }
+.x-more { position: relative; margin-left: auto; flex: none; color: var(--ink-2) }
+.x .x-more { color: var(--ink-2) }
+.x-more svg { display: block; width: 1.25rem; height: 1.25rem; stroke-width: 2.6 }
+.x-more::after, .x-bar button::after { content: ''; position: absolute; inset: -.625rem }
+.x-text { white-space: pre-wrap; overflow-wrap: anywhere }
+.big .x-text { font-size: 1.0625rem; margin-top: .75rem; user-select: text; -webkit-user-select: text }
+.x .x-link { display: inline; color: var(--x-blue); text-align: left }
+.x-to { color: var(--ink-2) }
+.x-to span { color: var(--x-blue) }
+.x-head { display: flex; align-items: center; gap: .75rem }
+.x-name { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere }
+.x-name b, .x-name span { display: block; line-height: 1.3 }
+.x-name b { font-weight: 700 }
+.x-name span { color: var(--ink-2) }
+.x-when { margin: .875rem 0; color: var(--ink-2) }
+.x-when b { color: var(--ink) }
+.big .x-bar { border-top: 1px solid var(--line); padding: .75rem 0; margin: 0; max-width: none }
+.x-bar { display: flex; justify-content: space-between; max-width: 26.5rem; margin: .5rem 0 .25rem -.25rem; color: var(--ink-2); font-size: .8125rem; font-variant-numeric: tabular-nums }
+.x-bar > * { position: relative; display: flex; align-items: center; min-width: 2.75rem; gap: .125rem; transition: color .15s }
+.x .x-bar > * { color: var(--ink-2) }
+.x-bar .mark { min-width: 0 }
+.x-bar i { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; transition: background .15s }
+.x-bar i span { display: grid }
+.x-bar svg { width: 1.1875rem; height: 1.1875rem }
+.x .x-bar .like.on { color: var(--x-pink) }
+.x .x-bar .repost.on { color: var(--x-green) }
+.x .x-bar .mark.on { color: var(--x-blue) }
+.x-bar button:active i { background: var(--fill) }
+@media (hover: hover) and (pointer: fine) {
+  .x-post:not(.big, .still):hover, .x-notice:hover { background: color-mix(in srgb, var(--fill) 45%, transparent) }
+  .x .x-bar .reply:hover, .x .x-bar .mark:hover { color: var(--x-blue) }
+  .x .x-bar .repost:hover { color: var(--x-green) }
+  .x .x-bar .like:hover { color: var(--x-pink) }
+  .x-bar button:hover i { background: color-mix(in srgb, currentColor 12%, transparent) }
+  .x-by button:first-child:hover b, .x-name:hover b { text-decoration: underline }
+}
+.x-photos { display: grid; gap: 2px; margin-top: .75rem; aspect-ratio: 16 / 9; border-radius: 1rem; overflow: hidden; border: 1px solid var(--line) }
+.x-photos > * { display: block; min-width: 0; min-height: 0; overflow: hidden; background: var(--fill) }
+.x-photos img { display: block; width: 100%; height: 100%; object-fit: cover }
+.x-photos.n1 { aspect-ratio: 1 }
+.x-photos.n2, .x-photos.n3, .x-photos.n4 { grid-template-columns: 1fr 1fr }
+.x-photos.n3, .x-photos.n4 { grid-template-rows: 1fr 1fr }
+.x-photos.n3 > :first-child { grid-row: span 2 }
+.x-quote { margin-top: .75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 1rem; cursor: pointer; overflow: hidden }
+.x-quote .face { width: 1.25rem; height: 1.25rem; font-size: .6875rem }
+.x-quote .x-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden }
+.x-quote.off { cursor: auto; color: var(--ink-2) }
+.x-quote.still { cursor: auto; margin: 0; font-size: .9375rem }
+.x-answer { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem 1rem; border-bottom: 1px solid var(--line); text-align: left }
+.x-answer > span:not(.face) { flex: 1; min-width: 0; color: var(--ink-2); font-size: 1.0625rem }
+.x-answer small { display: block; font-size: .8125rem }
+.x-answer > b, .x-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0 1rem; border-radius: 2rem; background: var(--ink); color: var(--bg); font-size: .9375rem; font-weight: 700; transition: opacity .15s }
+.x .x-btn:not(.line) { color: var(--bg) }
+.x-btn.line { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--out) }
+.x-btn:disabled { opacity: .5 }
+.x-btn:active { opacity: .7 }
+.x-user { position: relative; padding: 1rem }
+.x-user .face { width: 5rem; height: 5rem; font-size: 2rem }
+.x-user .x-btn { position: absolute; top: 1.25rem; right: 1rem }
+.x-user h2 { margin-top: .75rem; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere }
+.x-user p { color: var(--ink-2) }
+.x-tabs { display: flex; border-bottom: 1px solid var(--line) }
+.x-tabs button { flex: 1 1 auto; padding: 0 .5rem; font-size: .9375rem; font-weight: 500 }
+.x .x-tabs button { color: var(--ink-2) }
+.x-tabs span { position: relative; display: inline-block; padding: .875rem 0; white-space: nowrap }
+.x .x-tabs [aria-pressed=true] { color: var(--ink); font-weight: 700 }
+.x-tabs [aria-pressed=true] span::after { content: ''; position: absolute; inset: auto 0 0; height: .25rem; border-radius: 1rem; background: var(--x-blue) }
+.x-notice { display: grid; grid-template-columns: 1.5rem 2rem minmax(0, 1fr); gap: .75rem; width: 100%; padding: .75rem 1rem; border-bottom: 1px solid var(--line); text-align: left; font-size: .9375rem }
+.x-notice.new { background: color-mix(in srgb, var(--x-blue) 9%, transparent) }
+.x-notice .face { width: 2rem; height: 2rem }
+.x-notice i { color: var(--x-blue); font-style: normal; font-weight: 700; text-align: center }
+.x-notice.n-like i { color: var(--x-pink) }
+.x-notice.n-repost i { color: var(--x-green) }
+.x-notice b { font-weight: 700 }
+.x-notice em, .x-notice small { font-style: normal; color: var(--ink-2) }
+.x-notice small { display: block; margin-top: .25rem; font-size: .9375rem; overflow-wrap: anywhere }
+.x-row { display: flex; align-items: center; gap: 1rem; padding: .625rem 0; text-align: left; font-weight: 600 }
+.x-row small { display: block; color: var(--ink-2); font-weight: 400; font-size: .8125rem }
+.x-row:disabled { opacity: .5 }
+.x-group { font-size: .9375rem; font-weight: 700 }
+.x-write .x-post { border: 0 }
+.x-field { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: .75rem }
+.x-write .x-field textarea { min-height: 5rem; padding: .375rem 0; border-radius: 0; background: none; font-size: 1.25rem; line-height: 1.35; outline: none }
+.x-picked { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none }
+.x-picked > span { position: relative; flex: none; width: 8.5rem; height: 8.5rem }
+.x-picked img { width: 100%; height: 100%; object-fit: cover; border-radius: 1rem }
+.x-picked button, .x-zoom .x-icon { background: rgb(15 20 25 / .75); color: #fff; border-radius: 50% }
+.x-picked button { position: absolute; top: .375rem; right: .375rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem }
+.x .x-picked button { color: #fff }
+.x-picked button svg { width: 1.125rem; height: 1.125rem }
+.x-tools { display: flex; align-items: center; gap: .875rem; border-top: 1px solid var(--line); padding-top: .625rem }
+.x-tools .pick { color: var(--x-blue); margin-left: -.625rem }
+.x-tools .pick.off { opacity: .4 }
+.x-tools .x-btn { min-width: 5rem }
+.x-ring { position: relative; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; margin-left: auto }
+.x-ring svg { width: 100%; height: 100%; transform: rotate(-90deg) }
+.x-ring circle { fill: none; stroke: var(--fill-2); stroke-width: 2 }
+.x-ring circle + circle { stroke: var(--x-blue) }
+.x-ring.near circle + circle { stroke: #ffd400 }
+.x-ring.over circle + circle { stroke: #f4212e }
+.x-ring b { position: absolute; font-size: .6875rem; font-weight: 500; color: var(--ink-2) }
+.x-ring.over b { color: var(--loss-ink) }
+.x-me { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap }
+.x-me .face { width: 5rem; height: 5rem; font-size: 2rem }
+.x-at { position: relative; display: block }
+.x-at i { position: absolute; left: .875rem; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--ink-2) }
+.field .x-at input { padding: .75rem .875rem .75rem 1.875rem; border-radius: .875rem; background: var(--fill); outline-offset: 0 }
+.x-zoom { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(0 0 0 / .94) }
+.x-zoom > div { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
+.x-zoom img { flex: none; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: center }
+.x-zoom .x-icon { position: absolute }
+.x .x-zoom .x-icon { color: #fff }
+.x-zoom .close { top: calc(env(safe-area-inset-top) + .75rem); left: .75rem }
+.x-zoom .prev, .x-zoom .next { top: calc(50% - 1.375rem) }
+.x-zoom .prev { left: .75rem }
+.x-zoom .next { right: .75rem }
+@media (pointer: coarse) { .x-zoom .prev, .x-zoom .next { display: none } }
+.find, .finds { display: grid; gap: .75rem }
+.finds { list-style: none }
+.finds li { display: flex; align-items: center; gap: .625rem }
+.finds div { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3 }
+.finds b { display: block; font-weight: 700 }
+.finds span:not(.face), .finds em { color: var(--ink-2); font-size: .875rem; font-style: normal }
+.finds .x-btn { padding: 0 .875rem; font-size: .875rem }
+.asks .note { margin-top: .75rem }
+@media (min-width: 56rem) { .x { margin: 0 auto; border-inline: 1px solid var(--line); min-height: calc(100dvh - 11rem) } }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: .01ms !important }
   .toast i { animation: none !important }

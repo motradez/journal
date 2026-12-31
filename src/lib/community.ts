@@ -3,7 +3,7 @@ import { today } from './dates'
 import type { Store } from './store'
 import { supabase } from './supabase'
 
-export type Profile = { user_id: string; name: string; share: Share[] }
+export type Profile = { user_id: string; name: string; share: Share[]; handle?: string }
 export type Friend = Profile & { stats: Stats | null }
 
 const INVITE = 'journal:invite'
@@ -28,7 +28,7 @@ export const pendingInvite = () => sessionStorage.getItem(INVITE)
 export const keepInvite = (code: string) => sessionStorage.setItem(INVITE, code)
 export const dropInvite = () => sessionStorage.removeItem(INVITE)
 
-const ok = <T,>({ data, error }: { data: T; error: { message: string; code?: string } | null }) => {
+export const ok = <T,>({ data, error }: { data: T; error: { message: string; code?: string } | null }) => {
   if (error) throw Object.assign(new Error(error.message), { code: error.code })
   return data
 }
@@ -53,7 +53,8 @@ export const forbidEmail = async (email: string) => void ok(await supabase!.from
 
 export async function loadPeople(me: string, period: string): Promise<{ me: Profile | null; friends: Friend[] }> {
   const [people, sums] = await Promise.all([
-    supabase!.from('profiles').select('user_id,name,share'),
+    // Vor der Aktualisierung der Datenbank gibt es noch keine Kontonamen.
+    supabase!.from('profiles').select('user_id,name,share,handle').then((r) => (r.error?.code === '42703' ? supabase!.from('profiles').select('user_id,name,share') : r)),
     supabase!.from('stats').select('user_id,data').eq('period', period),
   ])
   const all = ok(people) as Profile[]
@@ -64,7 +65,7 @@ export async function loadPeople(me: string, period: string): Promise<{ me: Prof
   }
 }
 export const createProfile = async (me: string, name: string) => void ok(await supabase!.from('profiles').insert({ user_id: me, name }))
-export const saveProfile = async (me: string, p: Partial<Pick<Profile, 'name' | 'share'>>) => void ok(await supabase!.from('profiles').update(p).eq('user_id', me))
+export const saveProfile = async (me: string, p: Partial<Pick<Profile, 'name' | 'share' | 'handle'>>) => void ok(await supabase!.from('profiles').update(p).eq('user_id', me))
 export const endFriendship = async (me: string, friend: string) => {
   const [a, b] = [me, friend].sort()
   ok(await supabase!.from('friends').delete().eq('a', a).eq('b', b))

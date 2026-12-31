@@ -18,6 +18,8 @@ import { BASICS } from './foods'
 import en from './en'
 import { tr } from './lang'
 import { layout } from '../tabs/Board'
+import { postWindow } from './berlin'
+import { merge, size, type Post } from './feed'
 import { fit } from './photo'
 import { startYear } from '../tabs/Goals'
 import { nextPeriod, onTrail, openSteps, stepsOf } from '../tabs/Milestones'
@@ -425,5 +427,25 @@ describe('Englisch', () => {
 describe('Erinnerung der Woche', () => {
   it('verkleinert im richtigen Seitenverhältnis und vergrößert nie', () => {
     expect([fit(4032, 3024, 1440), fit(3024, 4032, 1440), fit(800, 600, 1440), fit(9000, 2, 800)]).toEqual([[1440, 1080], [1080, 1440], [800, 600], [800, 1]])
+  })
+})
+
+describe('Feed', () => {
+  const at = (s: string) => { const w = postWindow(Date.parse(s)); return [w.open, new Date(w.at).toISOString()] }
+  it('öffnet sonntags 15 Uhr Berliner Zeit bis Mitternacht, Sommer wie Winter', () => {
+    expect(at('2027-01-03T13:59:59Z')).toEqual([false, '2027-01-03T14:00:00.000Z'])
+    expect(at('2027-01-03T14:00:00Z')).toEqual([true, '2027-01-03T23:00:00.000Z'])
+    expect(at('2027-01-03T22:59:59Z')[0]).toBe(true)
+    expect(at('2027-01-03T23:00:00Z')).toEqual([false, '2027-01-10T14:00:00.000Z'])
+    expect(at('2027-07-04T13:00:00Z')).toEqual([true, '2027-07-04T22:00:00.000Z'])
+    expect(at('2027-03-25T10:00:00Z')).toEqual([false, '2027-03-28T13:00:00.000Z'])
+    expect(at('2027-10-31T14:00:00Z')).toEqual([true, '2027-10-31T23:00:00.000Z'])
+  })
+  it('zählt Emojis einfach und behält ältere Beiträge beim Auffrischen', () => {
+    expect(size(' 😀😀a ')).toBe(3)
+    const p = (n: number) => ({ id: 'p' + n, sort: String(1000 + n) }) as Post
+    const old = Array.from({ length: 40 }, (_, i) => p(40 - i)), fresh = Array.from({ length: 30 }, (_, i) => p(41 - i))
+    expect(merge(fresh, old).map((x) => x.id)).toEqual(Array.from({ length: 41 }, (_, i) => 'p' + (41 - i)))
+    expect(merge([p(1)], old)).toHaveLength(1)
   })
 })

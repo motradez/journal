@@ -9,7 +9,7 @@ type Mode = 'in' | 'up' | 'forgot' | 'new'
 export const german = (m: string) =>
   /invalid login/i.test(m) ? tr('E-Mail oder Passwort stimmt nicht.')
   : /not confirmed/i.test(m) ? tr('Bitte bestätige zuerst den Link in deiner E-Mail.')
-  : /database error saving new user|invite required|email not allowed/i.test(m) ? tr('Diese E-Mail ist nicht freigegeben, oder die Einladung ist abgelaufen oder schon benutzt. Frag die Person, die dich eingeladen hat.')
+  : /database error saving new user|invite required|email not allowed/i.test(m) ? tr('Diese E-Mail ist noch nicht freigegeben. Frag den Betreiber der App.')
   : /already registered/i.test(m) ? tr('Für diese E-Mail gibt es schon ein Konto. Melde dich an.')
   : /signups? not allowed|signup.*disabled/i.test(m) ? tr('Neue Konten sind für diese App abgeschaltet.')
   : /rate limit|security purposes/i.test(m) ? tr('Zu viele Versuche. Warte kurz und probier es noch einmal.')
@@ -22,7 +22,7 @@ export function Login({ recovery, onDone }: { recovery?: boolean; onDone?: () =>
   const [code] = useState(pendingInvite)
   const [host, setHost] = useState<string | null>(null)
   const [name, setName] = useState('')
-  useEffect(() => { if (code) inviteName(code).then((n) => (n ? setHost(n) : setErr(tr('Diese Einladung ist abgelaufen oder schon benutzt. Frag nach einem neuen Link.'))), () => {}) }, [code])
+  useEffect(() => { if (code) inviteName(code).then((n) => (n ? setHost(n) : setErr(tr('Dieser Einladungslink gilt nicht mehr. Mit freigegebener E-Mail kannst du trotzdem ein Konto anlegen und Freunde danach suchen.'))), () => {}) }, [code])
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [msg, setMsg] = useState('')
@@ -69,14 +69,15 @@ export function Login({ recovery, onDone }: { recovery?: boolean; onDone?: () =>
     <main className="login">
       <form onSubmit={submit}>
         <h1>{title}</h1>
-        {mode === 'up' && <p className="muted">{host && tr('{0} lädt dich ein. ', host)}{tr('Ihr seht voneinander nur Zahlen, die ihr freigebt, und Fotos, die ihr teilt. Gespeichert wird alles in der Datenbank des App-Betreibers, der technisch darauf zugreifen kann.')}</p>}
+        {mode === 'up' && !code && <p className="note">{tr('Das geht nur mit einer E-Mail, die der Betreiber der App freigegeben hat.')}</p>}
+        {mode === 'up' && <p className="muted">{host && tr('{0} lädt dich ein. ', host)}{tr('Ihr seht voneinander nur Zahlen, die ihr freigebt, sowie Fotos und Beiträge, die ihr teilt. Gespeichert wird alles in der Datenbank des App-Betreibers, der technisch darauf zugreifen kann.')}</p>}
         {mode === 'up' && <Field label={tr('Dein Name')}><input autoComplete="given-name" required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></Field>}
         {mode !== 'new' && <Field label={tr('E-Mail')}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>}
         {mode !== 'forgot' && <Field label={tr('Passwort')}><PasswordInput autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={mode === 'in' ? undefined : 8} required value={pw} onChange={(e) => setPw(e.target.value)} /></Field>}
         {err && <p className="error" role="alert">{err}</p>}
         {msg && <p className="note" role="status">{msg}</p>}
         <button className="btn primary" disabled={busy}>{busy ? tr('Einen Moment …') : action}</button>
-        {mode === 'in' && <div className="login-links"><button type="button" onClick={() => (code ? go('up') : setMsg(tr('Für ein neues Konto brauchst du einen Einladungslink und eine freigegebene E-Mail.')))}>{tr('Konto anlegen')}</button><button type="button" onClick={() => go('forgot')}>{tr('Passwort vergessen')}</button></div>}
+        {mode === 'in' && <div className="login-links"><button type="button" onClick={() => go('up')}>{tr('Konto anlegen')}</button><button type="button" onClick={() => go('forgot')}>{tr('Passwort vergessen')}</button></div>}
         {(mode === 'up' || mode === 'forgot') && <div className="login-links"><button type="button" onClick={() => go('in')}>{tr('Zur Anmeldung')}</button></div>}
         {mode !== 'new' && <div className="login-links"><button type="button" lang={lang === 'en' ? 'de' : 'en'} onClick={() => setLang(lang === 'en' ? 'de' : 'en')}>{lang === 'en' ? 'Deutsch' : 'English'}</button></div>}
       </form>
