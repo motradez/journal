@@ -9,7 +9,7 @@ import { Close, Grip } from '../ui/icons'
 import { Card, Line, NumInput, Ring, Segmented, Stepper, Tick } from '../ui/ui'
 import { AddIcon, Num, Slide, SPRING, useMeasure } from '../ui/motion'
 import { offerUndo } from '../ui/undo'
-import { HabitsOfDay } from './Habits'
+import { HabitsOfDay, HabitsView } from './Habits'
 import { MonthPage } from './Month'
 import { Duration, Mood, Numbered, Spread, Text, useWide } from './pages'
 import { Timebox } from './Timebox'
@@ -66,8 +66,10 @@ function Day({ date, setDate }: { date: string; setDate: (d: string) => void }) 
         ring={<Ring value={done} max={3} label={`${done} von 3 Zielen geschafft`}><strong><Num>{`${done}/3`}</Num></strong></Ring>} />
       {agenda.trim() && <p className="today-note"><span>Steht an</span>{agenda}</p>}
       <Slide k={date} className="day-page">
-        {wide ? (
-          <>
+        <Spread name="day" habits={<HabitsView date={date} />}
+          plan={<>{top}{list}<HabitsOfDay date={date} />{plan}{notes}{sleep}</>}
+          review={<>{wins}{fails}{feel}{learned}{better}{ahead}{thanks}{numbers}{mood}</>}
+          book={wide && <>
             <div className="day-cols">
               <div>{top}{list}<HabitsOfDay date={date} />{notes}</div>
               <div>{plan}</div>
@@ -75,8 +77,7 @@ function Day({ date, setDate }: { date: string; setDate: (d: string) => void }) 
               <div>{fails}{learned}{ahead}</div>
             </div>
             <div className="day-foot">{sleep}{numbers}{mood}</div>
-          </>
-        ) : <Spread name="day" plan={<>{top}{list}<HabitsOfDay date={date} />{plan}{notes}{sleep}</>} review={<>{wins}{fails}{feel}{learned}{better}{ahead}{thanks}{numbers}{mood}</>} />}
+          </>} />
       </Slide>
     </>
   )

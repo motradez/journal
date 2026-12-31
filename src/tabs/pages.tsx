@@ -12,19 +12,22 @@ const useBoth = media('(min-width: 56rem)')
 /** Genug Platz für vier Spalten, z. B. auf einem MacBook mit 13 Zoll. */
 export const useWide = media('(min-width: 80rem)')
 
-type Page = 'plan' | 'review'
+type Page = 'habits' | 'plan' | 'review'
 // Beim Blättern zum nächsten Tag oder zur nächsten Woche bleibt die gewählte Seite offen.
 const lastPage: Record<string, Page> = {}
 
-/** Wie ein aufgeschlagenes Buch: links Plan, rechts Rückblick. Auf dem Handy eine Seite zurzeit. */
-export function Spread({ name, plan, review }: { name: string; plan: ReactNode; review: ReactNode }) {
+/** Wie ein aufgeschlagenes Buch: links Plan, rechts Rückblick. Auf dem Handy eine Seite zurzeit.
+ *  `habits` kommt als eigene Seite links davor, `book` ersetzt die beiden Buchseiten bei viel Platz. */
+export function Spread({ name, plan, review, habits, book }: { name: string; plan: ReactNode; review: ReactNode; habits?: ReactNode; book?: ReactNode }) {
   const both = useBoth()
   const [page, setPage] = useState<Page>(lastPage[name] ?? 'plan')
-  if (both) return <div className="cols spread"><div>{plan}</div><div>{review}</div></div>
+  const shown = both && page === 'review' ? 'plan' : page
+  const options: [Page, string][] = both ? [['plan', 'Plan & Reflexion']] : [['plan', 'Plan'], ['review', 'Reflexion']]
+  if (habits) options.unshift(['habits', 'Habits'])
   return (
     <div className="spread">
-      <div className="half"><Segmented label="Seite" value={page} onChange={(p) => { lastPage[name] = p; setPage(p) }} options={[['plan', 'Plan'], ['review', 'Reflexion']]} /></div>
-      {page === 'plan' ? plan : review}
+      {options.length > 1 && <div className="half"><Segmented label="Seite" value={shown} onChange={(p) => { lastPage[name] = p; setPage(p) }} options={options} /></div>}
+      {shown === 'habits' ? habits : both ? book || <div className="cols"><div>{plan}</div><div>{review}</div></div> : shown === 'plan' ? plan : review}
     </div>
   )
 }

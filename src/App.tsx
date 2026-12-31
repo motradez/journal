@@ -11,7 +11,7 @@ import { Community } from './tabs/Community'
 import { Finance } from './tabs/Finance'
 import { Food } from './tabs/Food'
 import { Journal } from './tabs/Journal'
-import { Plans } from './tabs/Plans'
+import { Goals } from './tabs/Goals'
 import { Trading } from './tabs/Trading'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Slide } from './ui/motion'
@@ -125,7 +125,7 @@ function Main({ user }: { user: User | null }) {
     setTab(t)
     scrollTo(0, 0)
   }
-  const View = { journal: Journal, goals: Plans, trading: Trading, finance: Finance, food: Food, community: Community }[tab]
+  const View = { journal: Journal, goals: Goals, trading: Trading, finance: Finance, food: Food, community: Community }[tab]
   const at = TABS.findIndex(([t]) => t === tab)
   return (
     <StoreCtx value={store}>

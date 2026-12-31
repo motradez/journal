@@ -56,11 +56,12 @@ export function HabitsOfDay({ date }: { date: string }) {
   )
 }
 
-export function HabitsView() {
+/** Alle Gewohnheiten als Woche und Monat, beginnend bei dem Tag, der im Journal offen ist. */
+export function HabitsView({ date }: { date: string }) {
   const { habits, checks, toggle, move } = useHabits()
   const now = today()
-  const [week, setWeek] = useState(weekOf(now))
-  const [month, setMonth] = useState(monthOf(now))
+  const [week, setWeek] = useState(weekOf(date))
+  const [month, setMonth] = useState(monthOf(date))
   const [edit, setEdit] = useState<Item<Habit> | 'new' | null>(null)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart(week), i))
   const rows = habits.map((h) => { const cells = monthCells(h, month, checks, now); return { h, cells, ...score(cells) } })
@@ -88,7 +89,6 @@ export function HabitsView() {
   )
   return (
     <>
-      <div className="stepper"><div><h1>Gewohnheiten</h1><p>Kleine Schritte, jeden Tag</p></div></div>
       {habits.length > 0 && (
         <div className="stats">
           <div><b><Num>{`${dueNow.filter((h) => checks.has(checkId(h.id, now))).length}/${dueNow.length}`}</Num></b><span>heute geschafft</span></div>

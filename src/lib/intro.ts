@@ -112,8 +112,9 @@ export async function playIntro(onStart?: () => void) {
   video.muted = video.playsInline = true
   video.setAttribute('playsinline', '')
   video.disablePictureInPicture = true
+  const still = new Image()
+  still.alt = ''
   let url = ''
-  let waiting = false
   const events = new AbortController()
   const { signal } = events
   const tapped = () => new Promise<void>((done) => {
@@ -135,20 +136,17 @@ export async function playIntro(onStart?: () => void) {
       await video.play()
     } catch (e) {
       if (signal.aborted || (e as Error).name !== 'NotAllowedError') throw e
-      // Im Stromsparmodus startet iOS Videos nur auf Tippen: Das geschlossene Journal wartet darauf.
-      waiting = true
-      video.poster = upright ? phoneStill : deskStill
-      video.classList.add('on')
-      box.dataset.tap = ''
+      // Im Stromsparmodus startet iOS kein Video von selbst. Dann steht kurz das geschlossene Journal da, und die App öffnet sich ohne Tippen.
+      // Als Bild statt als poster: Auf ein stehendes Video legt iOS einen Abspielknopf.
+      video.remove()
+      still.src = upright ? phoneStill : deskStill
+      await still.decode()
+      if (signal.aborted) return
+      box.append(still)
+      still.classList.add('on')
       onStart?.()
-      // play() direkt im Tipp aufrufen, nur dann erlaubt iOS es.
-      await new Promise<void>((done, fail) => {
-        const start = () => { video.currentTime = .5; video.play().then(done, fail) }
-        box.addEventListener('click', start, { signal, once: true })
-        addEventListener('keydown', start, { signal, once: true })
-      })
-      delete box.dataset.tap
-      waiting = false
+      void keep(src, blob).catch(() => {})
+      return wait(1400)
     }
     video.classList.add('on')
     onStart?.()
@@ -161,30 +159,29 @@ export async function playIntro(onStart?: () => void) {
       stalled(1500, () => video.currentTime),
     ])
   }
-  // Wartet er auf ein Tippen, gilt das nicht als langsames Laden.
   const slow = async () => {
     await stalled(6000, () => video.currentTime)
-    if (waiting || video.currentTime) await new Promise(() => {})
+    if (video.currentTime) await new Promise(() => {})
   }
   const skipped = async () => {
-    do await tapped(); while (waiting)
+    await tapped()
     return true
   }
   try {
     // iOS meldet die App beim Öffnen manchmal noch als verborgen.
     await visible()
-    missed = await Promise.race([show(), slow(), skipped()]) !== true && !video.currentTime
+    missed = await Promise.race([show(), slow(), skipped()]) !== true && !video.currentTime && !still.isConnected
   } catch { missed = true /* ohne Vorspann weiter */ }
   onStart?.()
   root.dataset.intro = 'out'
   events.abort()
   // Am Ende ruhig ausblenden, beim Überspringen flott.
-  const ms = calm() ? 0 : video.ended ? 750 : 450
+  const ms = calm() ? 0 : video.ended || still.isConnected ? 750 : 450
   await Promise.all([top?.leave(ms), top ? null : wait(ms && 520)])
   delete root.dataset.intro
-  delete box.dataset.tap
   top?.clear()
   video.remove()
+  still.remove()
   if (url) URL.revokeObjectURL(url)
   running = false
 }

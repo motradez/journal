@@ -158,12 +158,13 @@ button.gear { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top)
 [data-intro] { background: var(--intro); overflow: hidden }
 [data-intro] .top-edge { z-index: 10; background-color: var(--intro) }
 [data-intro] .top-blur { display: none }
-.intro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .1s }
-.intro video.on { opacity: 1 }
+.intro :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .1s }
+.intro .on { opacity: 1 }
+.intro img { animation: intro-near 2.4s ease-out both }
+@keyframes intro-near { to { transform: scale(1.05) } }
 .intro::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 18%; background: var(--top, transparent); -webkit-mask-image: linear-gradient(rgb(0 0 0 / 1.0000) 0%, rgb(0 0 0 / 0.9914) 10%, rgb(0 0 0 / 0.9421) 20%, rgb(0 0 0 / 0.8369) 30%, rgb(0 0 0 / 0.6826) 40%, rgb(0 0 0 / 0.5000) 50%, rgb(0 0 0 / 0.3174) 60%, rgb(0 0 0 / 0.1631) 70%, rgb(0 0 0 / 0.0579) 80%, rgb(0 0 0 / 0.0086) 90%, rgb(0 0 0 / 0.0000) 100%); mask-image: linear-gradient(rgb(0 0 0 / 1.0000) 0%, rgb(0 0 0 / 0.9914) 10%, rgb(0 0 0 / 0.9421) 20%, rgb(0 0 0 / 0.8369) 30%, rgb(0 0 0 / 0.6826) 40%, rgb(0 0 0 / 0.5000) 50%, rgb(0 0 0 / 0.3174) 60%, rgb(0 0 0 / 0.1631) 70%, rgb(0 0 0 / 0.0579) 80%, rgb(0 0 0 / 0.0086) 90%, rgb(0 0 0 / 0.0000) 100%); pointer-events: none }
-.intro[data-tap]::after { content: 'Tippen zum Öffnen'; position: absolute; inset: auto 0 calc(env(safe-area-inset-bottom) + 3rem); text-align: center; font-size: .9375rem; color: #fffc }
 /* Im Querformat unten beschneiden, dann steht das Logo am Ende mittig. */
-@media (min-aspect-ratio: 4/5) { .intro video { object-position: 50% 0 } }
+@media (min-aspect-ratio: 4/5) { .intro :is(video, img) { object-position: 50% 0 } }
 [data-intro=out] .intro { opacity: 0; transform: scale(1.06); pointer-events: none; transition: opacity .5s ease-out, transform .5s var(--spring) }
 [data-intro=out] { background-color: var(--bg); transition: background-color .4s }
 /* Am iPhone blendet lib/intro.ts Bild und Uhrfläche im selben Takt aus. */
@@ -317,7 +318,7 @@ textarea { resize: none; display: block; overflow: hidden; background: var(--fil
 .sheet-body textarea { box-sizing: border-box; min-height: 4.5rem }
 
 /* Buchseiten: Tag, Woche, Monat */
-.half { margin-bottom: 1.125rem }
+.half { max-width: 26rem; margin-bottom: 1.125rem }
 .measure { display: flex; align-items: center; gap: .5rem; min-height: 3rem }
 .measure + .measure, .measure + .moods { margin-top: .5rem }
 .measure > span:first-child { flex: 1; min-width: 0 }
@@ -647,7 +648,7 @@ span.sr.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip
   .day-cols .card-head { margin-bottom: .5rem }
   .day-cols .top-goals li { padding: .6875rem 0 }
   .day-cols .wins li { padding: .4375rem 0 }
-  .day-cols .tb-scroll { height: clamp(22rem, 100dvh - 20rem, 46rem) }
+  .day-cols .tb-scroll { height: clamp(22rem, 100dvh - 23.75rem, 46rem) }
 }
 .search { display: flex; align-items: center; gap: .625rem }
 .search input { flex: 1; min-width: 0 }
