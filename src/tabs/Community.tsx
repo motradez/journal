@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { acceptInvite, codeIn, createInvite, createProfile, dropInvite, endFriendship, inviteLink, inviteName, loadPeople, notSetUp, pendingInvite, publish, saveProfile, type Friend, type Profile } from '../lib/community'
+import { acceptInvite, allowEmail, codeIn, createInvite, createProfile, dropInvite, endFriendship, forbidEmail, inviteLink, inviteName, loadAllowed, loadPeople, notSetUp, pendingInvite, publish, saveProfile, type Allowed, type Friend, type Profile } from '../lib/community'
 import { duel, SHARES, statsFor, worth, type Share, type Stats } from '../lib/compare'
 import { useList, useStore } from '../lib/data'
 import { addDays, addMonths, fmtMonth, fmtWeek, monthOf, today, weekOf } from '../lib/dates'
 import { signed } from '../lib/num'
 import { supabase, storedUser } from '../lib/supabase'
-import { Left, Plus, Right } from '../ui/icons'
+import { Close, Left, Plus, Right } from '../ui/icons'
 import { Slide } from '../ui/motion'
 import { Card, Field, Segmented, Sheet, Tick, touch } from '../ui/ui'
 
@@ -107,6 +107,7 @@ function Members({ me }: { me: string }) {
           <button className="btn add" onClick={() => setSheet('invite')}><Plus />Freund einladen</button>
         </Card>
         {friends.length > 0 && SHARES.map((k) => <Ranking key={k} k={k} mine={mine} secret={!profile.share.includes(k)} friends={friends} />)}
+        <Access />
       </Slide>
       <AnimatePresence>
         {sheet === 'invite' && <InviteSheet key="invite" me={me} onClose={() => setSheet(null)} onJoined={() => { setSheet(null); void load() }} />}
@@ -114,6 +115,37 @@ function Members({ me }: { me: string }) {
         {friend && <Versus key="versus" me={me} mine={mine} share={profile.share} friend={friend} onClose={() => setOpen(null)} onEnded={() => { setOpen(null); void load() }} when={span === 'week' ? fmtWeek(period) : fmtMonth(period)} />}
       </AnimatePresence>
     </>
+  )
+}
+
+/** Nur beim Betreiber der App: Wer ein Konto anlegen darf. */
+function Access() {
+  const [list, setList] = useState<Allowed[] | null>(null)
+  const [email, setEmail] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true); setErr('')
+    try { await f(); setList(await loadAllowed()) } catch (e) { setErr(problem(e)) }
+    setBusy(false)
+  }
+  useEffect(() => { loadAllowed().then(setList, () => {}) }, [])
+  if (!list) return null
+  return (
+    <Card title="Wer ein Konto anlegen darf">
+      <p className="muted">Nur diese E-Mails kommen mit einem Einladungslink rein. Die Liste siehst nur du.</p>
+      <form className="allow" onSubmit={(e) => { e.preventDefault(); void run(async () => { await allowEmail(email); setEmail('') }) }}>
+        <Field label="E-Mail freigeben"><input type="email" required maxLength={254} autoComplete="off" autoCapitalize="none" placeholder="name@beispiel.de" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <button className="btn" disabled={busy || !email.trim()}>Freigeben</button>
+      </form>
+      {err && <p className="error" role="alert">{err}</p>}
+      <ul className="sharing allowed">
+        {list.map((a) => (
+          <li key={a.email}><div><b>{a.email}</b><span>{a.joined ? 'Hat ein Konto' : 'Freigegeben, noch kein Konto'}</span></div>
+            {!a.joined && <button className="ghost" disabled={busy} aria-label={`${a.email} nicht mehr freigeben`} onClick={() => void run(() => forbidEmail(a.email))}><Close /></button>}</li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 
@@ -245,7 +277,7 @@ function InviteSheet({ me, onClose, onJoined }: { me: string; onClose: () => voi
   }
   return (
     <Sheet title="Freund einladen" onClose={onClose}>
-      <p className="muted">Der Link gilt 7 Tage und für eine Person. Wer ihn öffnet, legt ein Konto an und ist direkt mit dir verbunden.</p>
+      <p className="muted">Der Link gilt 7 Tage und für eine Person. Wer noch kein Konto hat, kann nur eins anlegen, wenn die E-Mail vom Betreiber der App freigegeben ist. Danach seid ihr direkt verbunden.</p>
       {link ? (
         <>
           <Field label="Einladungslink"><input readOnly value={link} onFocus={(e) => e.currentTarget.select()} /></Field>

@@ -71,11 +71,29 @@ begin
   insert into public.friends (a, b) values (least(me, host), greatest(me, host)) on conflict do nothing;
 end $$;
 
--- Neue Konten nur mit gültiger Einladung. Der Code gilt einmal, die Freundschaft entsteht im selben Schritt.
+-- Wer die App betreibt: das älteste Konto. Nur dieses Konto gibt E-Mails frei.
+create table if not exists public.app_owner (
+  one     boolean primary key default true check (one),
+  user_id uuid not null references auth.users (id) on delete cascade
+);
+insert into public.app_owner (user_id) select u.id from auth.users u order by u.created_at limit 1 on conflict do nothing;
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.app_owner o where o.user_id = auth.uid())
+$$;
+create table if not exists public.allowed_emails (
+  email    text primary key check (email = lower(btrim(email)) and email ~ '^[^@[:space:]]+@[^@[:space:]]+$' and char_length(email) <= 254),
+  joined   boolean not null default false,
+  added_at timestamptz not null default now()
+);
+
+-- Neue Konten nur mit freigegebener E-Mail und gültiger Einladung. Der Code gilt einmal, die Freundschaft entsteht im selben Schritt.
 create or replace function public.join_by_invite() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare host uuid;
 begin
+  update public.allowed_emails e set joined = true where e.email = lower(btrim(new.email));
+  if not found then raise exception 'email not allowed'; end if;
   delete from public.invites i where i.code::text = lower(new.raw_user_meta_data ->> 'invite') and i.expires_at > now() returning i.owner into host;
   if host is null then raise exception 'invite required'; end if;
   insert into public.profiles (user_id, name)
@@ -88,19 +106,22 @@ create trigger join_by_invite after insert on auth.users
   for each row execute function public.join_by_invite();
 
 revoke all on function public.filter_stats(), public.refilter_stats(), public.join_by_invite() from public, anon, authenticated;
-revoke all on function public.accept_invite(uuid), public.invite_name(uuid) from public, anon, authenticated;
-grant execute on function public.accept_invite(uuid) to authenticated;
+revoke all on function public.accept_invite(uuid), public.invite_name(uuid), public.is_owner() from public, anon, authenticated;
+grant execute on function public.accept_invite(uuid), public.is_owner() to authenticated;
 grant execute on function public.invite_name(uuid) to anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.friends  enable row level security;
 alter table public.invites  enable row level security;
 alter table public.stats    enable row level security;
-revoke all on public.profiles, public.friends, public.invites, public.stats from anon, authenticated;
+alter table public.app_owner      enable row level security;
+alter table public.allowed_emails enable row level security;
+revoke all on public.profiles, public.friends, public.invites, public.stats, public.app_owner, public.allowed_emails from anon, authenticated;
 grant select, insert, update (name, share) on public.profiles to authenticated;
 grant select, delete on public.friends to authenticated;
 grant select, delete, insert (owner) on public.invites to authenticated;
 grant select, insert, update on public.stats to authenticated;
+grant select, delete, insert (email) on public.allowed_emails to authenticated;
 
 drop policy if exists "profil sehen" on public.profiles;
 drop policy if exists "profil anlegen" on public.profiles;
@@ -122,6 +143,10 @@ drop policy if exists "eigene einladungen" on public.invites;
 create policy "eigene einladungen" on public.invites for all to authenticated
   using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
 
+drop policy if exists "freigaben" on public.allowed_emails;
+create policy "freigaben" on public.allowed_emails for all to authenticated
+  using ((select public.is_owner())) with check ((select public.is_owner()));
+
 drop policy if exists "summen sehen" on public.stats;
 drop policy if exists "summen anlegen" on public.stats;
 drop policy if exists "summen ändern" on public.stats;
@@ -133,3 +158,6 @@ create policy "summen ändern" on public.stats for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 commit;
+
+-- Zur Kontrolle: Hier muss deine eigene E-Mail stehen.
+select u.email as "Gibt E-Mails frei" from public.app_owner o join auth.users u on u.id = o.user_id;

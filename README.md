@@ -45,9 +45,9 @@ Gesendet werden nur Monatssummen je Kategorie und Budgets.
 
 ### 6. Community (optional)
 Reihenfolge einhalten, sonst kann sich kurz jeder ein Konto anlegen:
-1. Im **SQL Editor** den Inhalt von `supabase/community.sql` ausführen. Ab dann entsteht ein Konto nur noch mit gültiger Einladung.
+1. Im **SQL Editor** den Inhalt von `supabase/community.sql` ausführen. Ab dann entsteht ein Konto nur noch mit gültiger Einladung und einer E-Mail, die du freigegeben hast. Freigeben darf das älteste Konto, die Abfrage am Ende zeigt dessen E-Mail.
 2. Unter **Authentication** neue Registrierungen erlauben und die E-Mail-Bestätigung abschalten.
-3. In der App unter **Community** einen Namen eintragen und Freunde einladen.
+3. In der App unter **Community** einen Namen eintragen, die E-Mail des Freundes freigeben und ihm einen Einladungslink schicken.
 
 Freunde sehen nur Summen je Woche und Monat, nie Einträge oder Finanzen. Wer die Datenbank betreibt, kann technisch alles lesen. Ohne eigenen E-Mail-Dienst können Freunde ein vergessenes Passwort nicht selbst zurücksetzen.
 

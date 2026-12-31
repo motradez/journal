@@ -39,6 +39,18 @@ export const inviteName = async (code: string) => ok(await supabase!.rpc('invite
 export const acceptInvite = async (code: string) => void ok(await supabase!.rpc('accept_invite', { invite: code }))
 export const createInvite = async (me: string) => (ok(await supabase!.from('invites').insert({ owner: me }).select('code').single()) as { code: string }).code
 
+export type Allowed = { email: string; joined: boolean }
+/** Freigegebene E-Mails, null für alle außer dem Betreiber der App. */
+export async function loadAllowed(): Promise<Allowed[] | null> {
+  if (!ok(await supabase!.rpc('is_owner'))) return null
+  return ok(await supabase!.from('allowed_emails').select('email,joined').order('added_at', { ascending: false })) as Allowed[]
+}
+export const allowEmail = async (email: string) => {
+  const { error } = await supabase!.from('allowed_emails').insert({ email: email.trim().toLowerCase() })
+  if (error && error.code !== '23505') ok({ data: null, error }) // steht schon drauf
+}
+export const forbidEmail = async (email: string) => void ok(await supabase!.from('allowed_emails').delete().eq('email', email))
+
 export async function loadPeople(me: string, period: string): Promise<{ me: Profile | null; friends: Friend[] }> {
   const [people, sums] = await Promise.all([
     supabase!.from('profiles').select('user_id,name,share'),

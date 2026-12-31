@@ -8,7 +8,7 @@ type Mode = 'in' | 'up' | 'forgot' | 'new'
 export const german = (m: string) =>
   /invalid login/i.test(m) ? 'E-Mail oder Passwort stimmt nicht.'
   : /not confirmed/i.test(m) ? 'Bitte bestätige zuerst den Link in deiner E-Mail.'
-  : /database error saving new user|invite required/i.test(m) ? 'Die Einladung ist abgelaufen oder schon benutzt. Frag nach einem neuen Link.'
+  : /database error saving new user|invite required|email not allowed/i.test(m) ? 'Diese E-Mail ist nicht freigegeben, oder die Einladung ist abgelaufen oder schon benutzt. Frag die Person, die dich eingeladen hat.'
   : /already registered/i.test(m) ? 'Für diese E-Mail gibt es schon ein Konto. Melde dich an.'
   : /signups? not allowed|signup.*disabled/i.test(m) ? 'Neue Konten sind für diese App abgeschaltet.'
   : /rate limit|security purposes/i.test(m) ? 'Zu viele Versuche. Warte kurz und probier es noch einmal.'
@@ -75,7 +75,7 @@ export function Login({ recovery, onDone }: { recovery?: boolean; onDone?: () =>
         {err && <p className="error" role="alert">{err}</p>}
         {msg && <p className="note" role="status">{msg}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Einen Moment …' : action}</button>
-        {mode === 'in' && <div className="login-links"><button type="button" onClick={() => (code ? go('up') : setMsg('Für ein neues Konto brauchst du einen Einladungslink von jemandem, der ASCEND schon nutzt.'))}>Konto anlegen</button><button type="button" onClick={() => go('forgot')}>Passwort vergessen</button></div>}
+        {mode === 'in' && <div className="login-links"><button type="button" onClick={() => (code ? go('up') : setMsg('Für ein neues Konto brauchst du einen Einladungslink und eine freigegebene E-Mail.'))}>Konto anlegen</button><button type="button" onClick={() => go('forgot')}>Passwort vergessen</button></div>}
         {(mode === 'up' || mode === 'forgot') && <div className="login-links"><button type="button" onClick={() => go('in')}>Zur Anmeldung</button></div>}
       </form>
     </main>
