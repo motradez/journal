@@ -1,3 +1,5 @@
+import { codeIn } from './community'
+import { clean, daysOf, duel, only, recentPeriods, statsFor, type Part } from './compare'
 import { guess, MODELS, modelOf } from './models'
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth, monthsOfWeek, weekOf, weekStart } from './dates'
@@ -272,5 +274,64 @@ describe('Modelle fürs Vision Board', () => {
     for (const [id] of MODELS) expect(modelOf({ title: '', model: id })).toBeTruthy()
     expect(modelOf({ title: 'Neue Uhr', model: '' })).toBeUndefined()
     expect(modelOf({ title: 'Neue Uhr', model: 'waage' })).toContain('waage')
+  })
+})
+
+describe('Community', () => {
+  const fill = (r: Record<string, unknown>) => {
+    const s = new Store(new Mem(), 'c')
+    for (const [id, data] of Object.entries(r)) s.set(id, data)
+    return s
+  }
+  const now = '2027-03-10' // Mittwoch
+  it('zählt Ziele, Gewohnheiten, Journal, Ernährung und PnL je Woche', () => {
+    const s = fill({
+      'day/2027-03-08/goals': [{ text: 'a', done: true }, { text: 'b', done: false }, { text: ' ', done: true }],
+      'goal/w': { level: 'week', period: '2027-W10', title: 'w', done: true, parent: null, at: 0 },
+      'goal/m': { level: 'month', period: '2027-03', title: 'm', done: true, parent: null, at: 0 },
+      'habit/h': { title: 'h', days: [0, 1, 2, 3, 4, 5, 6], from: '2027-03-09', at: 0 },
+      'check/2027-03-09/h': true,
+      'day/2027-03-08/feel': 'gut', 'day/2027-03-09/wins': ['', ' '], 'day/2027-03-09/plan': 'Arzt',
+      nutrition: { kcal: 2000, protein: 100, carbs: null, water: 0, fruit: 0 },
+      'food/2027-03-08/x': { name: 'x', kcal: 200, protein: 10, carbs: 0, grams: 950, meal: 'lunch', at: 0 },
+      'food/2027-03-09/x': { name: 'x', kcal: 200, protein: 1, carbs: 0, grams: 1000, meal: 'lunch', at: 0 },
+      'trade/1': { date: '2027-03-08', pnl: 100.1, rr: null, side: 'long', at: 0 },
+      'trade/2': { date: '2027-03-09', pnl: -40.2, rr: null, side: 'long', at: 0 },
+      'trade/3': { date: '2027-03-01', pnl: 999, rr: null, side: 'long', at: 0 },
+    })
+    const r = statsFor(s, ['2027-W10', '2027-03'], now)
+    expect(r['2027-W10']).toEqual({ goals: [2, 3], habits: [1, 1], journal: [1, 2], food: [1, 2], trading: 59.9 })
+    expect(r['2027-03'].goals).toEqual([2, 3])
+    expect(r['2027-03'].trading).toBe(1058.9)
+  })
+  it('heute zählt erst, wenn es geschafft ist, und nichts Eingetragenes ist null', () => {
+    const monday = '2027-03-08'
+    expect(statsFor(fill({}), ['2027-W10'], monday)['2027-W10']).toEqual({ goals: null, habits: null, journal: null, food: null, trading: null })
+    expect(statsFor(fill({ 'day/2027-03-08/mood': 4 }), ['2027-W10'], monday)['2027-W10'].journal).toEqual([1, 1])
+  })
+  it('enthält nie Finanzen oder Texte', () => {
+    const s = fill({ 'tx/1': { type: 'income', amount: 777 }, 'payout/1': { amount: 888 }, 'day/2027-03-08/feel': 'geheim', 'goal/w': { level: 'week', period: '2027-W10', title: 'Titel', done: true } })
+    const out = JSON.stringify(statsFor(s, recentPeriods(now), now))
+    for (const x of ['777', '888', 'geheim', 'Titel']) expect(out).not.toContain(x)
+  })
+  it('gibt nur Freigegebenes weiter', () => {
+    const s = { goals: [1, 2] as Part, habits: null, journal: [1, 1] as Part, food: null, trading: 50 }
+    expect(only(s, ['goals', 'habits'])).toEqual({ goals: [1, 2], habits: null })
+  })
+  it('verwirft kaputte Zahlen von Freunden', () => {
+    expect(clean({ goals: [3, 2], habits: ['1', 2], journal: [1, 2], food: null, trading: 'viel', fremd: 1 })).toEqual({ journal: [1, 2], food: null })
+    expect(clean(null)).toEqual({})
+  })
+  it('Duell zählt nur, was beide haben', () => {
+    expect(duel({ goals: [1, 2], habits: [1, 1], trading: -5 }, { goals: [2, 4], habits: [1, 2], trading: 10, food: [1, 1] })).toEqual({ a: 1, b: 1, even: 1 })
+  })
+  it('findet den Code im Link', () => {
+    const c = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    expect(codeIn(`https://x.y/#einladung=${c.toUpperCase()}`)).toBe(c)
+    expect(codeIn('hallo')).toBeNull()
+  })
+  it('Zeiträume am Jahreswechsel', () => {
+    expect(recentPeriods('2027-01-02')).toEqual(['2026-W53', '2026-W52', '2026-W51', '2026-W50', '2026-W49', '2027-01', '2026-12', '2026-11'])
+    expect(daysOf('2026-W53')).toHaveLength(7)
   })
 })

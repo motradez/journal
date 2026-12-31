@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { StoreCtx } from './lib/data'
+import { pendingInvite, publish } from './lib/community'
 import { today } from './lib/dates'
 import { Store } from './lib/store'
 import { remoteFor, storedUser, supabase } from './lib/supabase'
 import { Sync, type SyncState } from './lib/sync'
 import { Login } from './Login'
 import { Settings } from './Settings'
+import { Community } from './tabs/Community'
 import { Finance } from './tabs/Finance'
 import { Food } from './tabs/Food'
 import { Journal } from './tabs/Journal'
@@ -14,7 +16,7 @@ import { Trading } from './tabs/Trading'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Slide } from './ui/motion'
 import { UndoToast } from './ui/undo'
-import { FinanceIcon, FoodIcon, Gear, GoalIcon, JournalIcon, TradeIcon } from './ui/icons'
+import { FinanceIcon, FoodIcon, Gear, GoalIcon, JournalIcon, PeopleIcon, TradeIcon } from './ui/icons'
 
 type User = { id: string; email: string | null }
 const USER_KEY = 'journal:user'
@@ -56,19 +58,20 @@ export function App() {
   return <Main key={user?.id ?? 'local'} user={supabase ? user : null} />
 }
 
-type Tab = 'journal' | 'goals' | 'trading' | 'finance' | 'food'
+type Tab = 'journal' | 'goals' | 'trading' | 'finance' | 'food' | 'community'
 const TABS: [Tab, string, () => ReactNode][] = [
   ['goals', 'Ziele', GoalIcon],
   ['journal', 'Journal', JournalIcon],
   ['trading', 'Trading', TradeIcon],
   ['finance', 'Finanzen', FinanceIcon],
   ['food', 'Ernährung', FoodIcon],
+  ['community', 'Community', PeopleIcon],
 ]
 
 function Main({ user }: { user: User | null }) {
   const [store] = useState(() => new Store(localStorage, user?.id ?? 'local'))
   const [state, setState] = useState<SyncState>('idle')
-  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
+  const [tab, setTab] = useState<Tab>(() => (pendingInvite() && 'community') || (sessionStorage.getItem('journal:tab') as Tab) || 'journal')
   const [settings, setSettings] = useState(false)
   const [day, setDay] = useState(today)
   const sync = useRef<Sync | null>(null)
@@ -89,7 +92,11 @@ function Main({ user }: { user: User | null }) {
 
   useEffect(() => {
     if (!user) return
-    const s = (sync.current = new Sync(store, remoteFor(user.id), setState, () => {
+    const s = (sync.current = new Sync(store, remoteFor(user.id), (st) => {
+      setState(st)
+      // Freunde sind Beiwerk: Klappt das nicht, bleibt der eigene Abgleich davon unberührt.
+      if (st === 'idle') void publish(store, user.id).catch(() => {})
+    }, () => {
       const local = new Store(localStorage, 'local')
       if (local.list('').length) store.adopt(local)
     }))
@@ -118,7 +125,7 @@ function Main({ user }: { user: User | null }) {
     setTab(t)
     scrollTo(0, 0)
   }
-  const View = { journal: Journal, goals: Plans, trading: Trading, finance: Finance, food: Food }[tab]
+  const View = { journal: Journal, goals: Plans, trading: Trading, finance: Finance, food: Food, community: Community }[tab]
   const at = TABS.findIndex(([t]) => t === tab)
   return (
     <StoreCtx value={store}>

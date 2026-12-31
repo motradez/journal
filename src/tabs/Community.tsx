@@ -1,0 +1,293 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { AnimatePresence } from 'motion/react'
+import { acceptInvite, codeIn, createInvite, createProfile, dropInvite, endFriendship, inviteLink, inviteName, loadPeople, notSetUp, pendingInvite, publish, saveProfile, type Friend, type Profile } from '../lib/community'
+import { duel, SHARES, statsFor, worth, type Share, type Stats } from '../lib/compare'
+import { useList, useStore } from '../lib/data'
+import { addDays, addMonths, fmtMonth, fmtWeek, monthOf, today, weekOf } from '../lib/dates'
+import { signed } from '../lib/num'
+import { supabase, storedUser } from '../lib/supabase'
+import { Left, Plus, Right } from '../ui/icons'
+import { Slide } from '../ui/motion'
+import { Card, Field, Segmented, Sheet, Tick, touch } from '../ui/ui'
+
+const NAMES: Record<Share, string> = { goals: 'Ziele', habits: 'Gewohnheiten', journal: 'Journal', food: 'Ernährung', trading: 'Trading' }
+const WHAT: Record<Share, string> = {
+  goals: 'Geschaffte von geplanten Zielen',
+  habits: 'Abgehakte von fälligen Gewohnheiten',
+  journal: 'Tage mit Rückblick oder Notizen',
+  food: 'Tage im Kalorien- und Proteinziel',
+  trading: 'Dein PnL in Euro',
+}
+const COUNTS: Share[] = ['journal', 'food']
+type Span = 'week' | 'month'
+
+const show = (k: Share, s: Stats | null): string => {
+  if (!s) return '–'
+  if (!(k in s)) return 'Privat'
+  const v = s[k]
+  if (v == null) return '–'
+  if (typeof v === 'number') return signed(v)
+  return COUNTS.includes(k) ? `${v[0]}/${v[1]}` : `${Math.round((v[0] / v[1]) * 100)} %`
+}
+const problem = (e: unknown) =>
+  /invite invalid/.test((e as Error)?.message) ? 'Diese Einladung ist abgelaufen, schon benutzt oder deine eigene. Frag nach einem neuen Link.'
+  : 'Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.'
+
+const Avatar = ({ name }: { name: string }) => <span className="avatar" aria-hidden="true">{[...name.trim()][0]?.toUpperCase()}</span>
+
+export function Community() {
+  const me = supabase ? storedUser()?.id : undefined
+  if (!me) return <><Head /><Card><p className="empty">Zum Vergleichen brauchst du ein Konto. Melde dich an, dann kannst du Freunde einladen.</p></Card></>
+  return <Members me={me} />
+}
+const Head = () => <div className="stepper"><div><h1>Community</h1></div></div>
+
+function Members({ me }: { me: string }) {
+  const store = useStore()
+  useList('') // rechnet die eigenen Zahlen bei jeder Änderung neu
+  const now = today()
+  const [span, setSpan] = useState<Span>('week')
+  const [back, setBack] = useState(0)
+  const period = span === 'week' ? weekOf(addDays(now, -7 * back)) : addMonths(monthOf(now), -back)
+  const [data, setData] = useState<{ period: string; me: Profile | null; friends: Friend[] } | null>(null)
+  const [state, setState] = useState<'load' | 'ok' | 'offline' | 'missing'>('load')
+  const [invite, setInvite] = useState(pendingInvite)
+  const [sheet, setSheet] = useState<'invite' | 'share' | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const latest = useRef('')
+
+  const load = useCallback(async () => {
+    latest.current = period
+    try {
+      const d = await loadPeople(me, period)
+      if (latest.current !== period) return
+      setData({ period, ...d })
+      setState('ok')
+    } catch (e) {
+      if (latest.current === period) setState(notSetUp(e) ? 'missing' : 'offline')
+    }
+  }, [me, period])
+  useEffect(() => {
+    void load()
+    const wake = () => document.visibilityState === 'visible' && void load()
+    const every = setInterval(wake, 60_000)
+    document.addEventListener('visibilitychange', wake)
+    return () => { clearInterval(every); document.removeEventListener('visibilitychange', wake) }
+  }, [load])
+
+  if (state === 'missing') return <><Head /><Card><p className="empty">Der Community-Bereich ist in der Datenbank noch nicht eingerichtet.</p></Card></>
+  if (!data) return <><Head />{state === 'offline' && <Card><p className="empty">Keine Verbindung. Freunde siehst du nur mit Internet.</p><button className="btn add" onClick={() => void load()}>Noch einmal versuchen</button></Card>}</>
+  if (!data.me) return <><Head /><Start me={me} onDone={async () => { await load(); void publish(store, me, true).catch(() => {}) }} /></>
+
+  const profile = data.me
+  const mine = statsFor(store, [period], now)[period]
+  // Beim Blättern nie die Zahlen eines anderen Zeitraums zeigen.
+  const friends = data.period === period ? data.friends : data.friends.map((f) => ({ ...f, stats: null }))
+  const friend = friends.find((f) => f.user_id === open)
+  const go = (n: number) => setBack((b) => Math.max(0, b + n))
+  return (
+    <>
+      <div className="top"><Segmented<Span> label="Zeitraum" value={span} onChange={(s) => { setSpan(s); setBack(0) }} options={[['week', 'Woche'], ['month', 'Monat']]} /></div>
+      <div className="stepper">
+        <div><h1>Community</h1><p>{span === 'week' ? fmtWeek(period) : fmtMonth(period)}</p></div>
+        <div className="stepper-btns">
+          <Nav back={back} go={go} />
+        </div>
+      </div>
+      {state === 'offline' && <p className="note" role="status">Keine Verbindung. Du siehst den letzten Stand.</p>}
+      {invite && <Accept code={invite} onDone={() => { dropInvite(); setInvite(null); void load() }} />}
+      <Slide k={period} className="community">
+        <Card title="Freunde" action={<button className="link" onClick={() => setSheet('share')}>Was Freunde sehen</button>}>
+          {friends.length === 0 && <p className="empty">Noch ist hier niemand. Lade jemanden ein, dann seht ihr euch gegenseitig.</p>}
+          <ul className="rows people">
+            {friends.map((f) => (
+              <li key={f.user_id}><button onClick={() => setOpen(f.user_id)}><Avatar name={f.name} /><span>{f.name}<span>{verdict(mine, f.stats)}</span></span><b><Score a={mine} b={f.stats} /></b></button></li>
+            ))}
+          </ul>
+          <button className="btn add" onClick={() => setSheet('invite')}><Plus />Freund einladen</button>
+        </Card>
+        {friends.length > 0 && SHARES.map((k) => <Ranking key={k} k={k} mine={mine} secret={!profile.share.includes(k)} friends={friends} />)}
+      </Slide>
+      <AnimatePresence>
+        {sheet === 'invite' && <InviteSheet key="invite" me={me} onClose={() => setSheet(null)} onJoined={() => { setSheet(null); void load() }} />}
+        {sheet === 'share' && <ShareSheet key="share" me={me} profile={profile} onClose={() => setSheet(null)} onSaved={async () => { await publish(store, me, true); await load() }} />}
+        {friend && <Versus key="versus" me={me} mine={mine} share={profile.share} friend={friend} onClose={() => setOpen(null)} onEnded={() => { setOpen(null); void load() }} when={span === 'week' ? fmtWeek(period) : fmtMonth(period)} />}
+      </AnimatePresence>
+    </>
+  )
+}
+
+function Nav({ back, go }: { back: number; go: (n: number) => void }) {
+  return (
+    <>
+      {back > 0 && <button className="pill" onClick={() => go(-back)}>Heute</button>}
+      <button className="round" aria-label="Zurück" onClick={() => go(1)}><Left /></button>
+      <button className="round" aria-label="Weiter" disabled={!back} onClick={() => go(-1)}><Right /></button>
+    </>
+  )
+}
+
+const verdict = (mine: Stats, s: Stats | null) => {
+  if (!s) return 'Noch nichts in diesem Zeitraum'
+  const { a, b, even } = duel(mine, s)
+  return a + b + even === 0 ? 'Noch nichts zu vergleichen' : a > b ? 'Du liegst vorn' : a < b ? 'Liegt vorn' : 'Gleichauf'
+}
+function Score({ a, b }: { a: Stats; b: Stats | null }) {
+  const d = b && duel(a, b)
+  return d && d.a + d.b + d.even > 0 ? <span aria-label={`Du ${d.a}, dein Freund ${d.b}`}>{d.a} : {d.b}</span> : null
+}
+
+function Ranking({ k, mine, secret, friends }: { k: Share; mine: Stats; secret: boolean; friends: Friend[] }) {
+  const all = [{ id: 'me', name: 'Du', s: mine as Stats | null }, ...friends.map((f) => ({ id: f.user_id, name: f.name, s: f.stats }))]
+    .map((p) => ({ ...p, v: p.s && worth(p.s, k) }))
+    .sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0)
+  const max = Math.max(...all.map((p) => Math.abs(p.v ?? 0)), k === 'trading' ? 0 : 1)
+  return (
+    <Card title={NAMES[k]} action={secret && <span className="muted">Deins sieht niemand</span>}>
+      <ol className="ranking">
+        {all.map((p) => (
+          <li key={p.id} className={p.id === 'me' ? 'me' : ''}>
+            <p><span>{p.name}</span><b className={k === 'trading' && p.v ? (p.v > 0 ? 'gain' : 'loss') : ''}>{show(k, p.s)}</b></p>
+            <div className={`bar ${(p.v ?? 0) < 0 ? 'loss' : 'accent'}`} aria-hidden="true"><span style={{ transform: `scaleX(${max ? Math.abs(p.v ?? 0) / max : 0})` }} /></div>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  )
+}
+
+function Versus({ me, mine, share, friend, when, onClose, onEnded }: { me: string; mine: Stats; share: Share[]; friend: Friend; when: string; onClose: () => void; onEnded: () => void }) {
+  const [sure, setSure] = useState(false)
+  const [err, setErr] = useState('')
+  const end = async () => {
+    if (!sure) return setSure(true)
+    try { await endFriendship(me, friend.user_id); onEnded() } catch (e) { setErr(problem(e)) }
+  }
+  return (
+    <Sheet title={`Du und ${friend.name}`} onClose={onClose}>
+      <p className="muted">{when}</p>
+      <table className="versus">
+        <thead><tr><td /><th scope="col">Du</th><th scope="col">{friend.name}</th></tr></thead>
+        <tbody>{SHARES.map((k) => {
+          const a = worth(mine, k), b = friend.stats && worth(friend.stats, k), both = a !== null && b !== null
+          return (
+            <tr key={k}>
+              <th scope="row">{NAMES[k]}{!share.includes(k) && <span>Deins sieht niemand</span>}</th>
+              <td className={both && a > b ? 'ahead' : ''}>{show(k, mine)}</td>
+              <td className={both && b > a ? 'ahead' : ''}>{show(k, friend.stats)}</td>
+            </tr>
+          )
+        })}</tbody>
+      </table>
+      {err && <p className="error" role="alert">{err}</p>}
+      {sure && <p className="note">Danach seht ihr euch gegenseitig nicht mehr. Für eine neue Verbindung braucht ihr eine neue Einladung.</p>}
+      <button className="btn danger" onClick={() => void end()}>{sure ? 'Wirklich beenden' : 'Freundschaft beenden'}</button>
+    </Sheet>
+  )
+}
+
+function Start({ me, onDone }: { me: string; onDone: () => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true); setErr('')
+    try { await createProfile(me, name.trim()); await onDone() } catch (x) { setErr(problem(x)); setBusy(false) }
+  }
+  return (
+    <Card title="Vergleiche dich mit Freunden">
+      <form className="join" onSubmit={submit}>
+        <p className="muted">Freunde sehen von dir nur Zahlen je Woche und Monat: Ziele, Gewohnheiten, Journal-Tage und Ernährung. Deinen Trading-PnL sehen sie erst, wenn du ihn einschaltest. Texte, Stimmungen und Finanzen bleiben immer privat.</p>
+        <Field label="So sehen dich deine Freunde"><input required maxLength={30} autoComplete="given-name" placeholder="Dein Name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        {err && <p className="error" role="alert">{err}</p>}
+        <button className="btn primary" disabled={busy || !name.trim()}>{busy ? 'Einen Moment …' : 'Loslegen'}</button>
+      </form>
+    </Card>
+  )
+}
+
+function Accept({ code, onDone }: { code: string; onDone: () => void }) {
+  const [name, setName] = useState<string | null | undefined>()
+  const [err, setErr] = useState('')
+  useEffect(() => { inviteName(code).then(setName, () => setErr(problem(null))) }, [code])
+  if (name === undefined && !err) return null
+  return (
+    <Card title={name ? `${name} lädt dich ein` : 'Einladung'}>
+      {name === null ? <p className="empty">Diese Einladung ist abgelaufen oder schon benutzt.</p> : !err && <p className="empty">Nimmst du an, seht ihr gegenseitig die Zahlen, die ihr freigebt.</p>}
+      {err && <p className="error" role="alert">{err}</p>}
+      <div className="pair">
+        <button className="btn" onClick={onDone}>{name ? 'Ablehnen' : 'Schließen'}</button>
+        {name && <button className="btn primary" onClick={() => acceptInvite(code).then(onDone, (e) => setErr(problem(e)))}>Annehmen</button>}
+      </div>
+    </Card>
+  )
+}
+
+function InviteSheet({ me, onClose, onJoined }: { me: string; onClose: () => void; onJoined: () => void }) {
+  const [link, setLink] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const make = async () => {
+    setBusy(true); setErr('')
+    try { setLink(inviteLink(await createInvite(me))) } catch (e) { setErr(problem(e)) }
+    setBusy(false)
+  }
+  const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setErr('Kopieren ging nicht. Markiere den Link und kopiere ihn selbst.'))
+  const join = async (e: FormEvent) => {
+    e.preventDefault()
+    const code = codeIn(text)
+    if (!code) return setErr('Darin steckt kein Einladungslink. Kopiere ihn noch einmal vollständig.')
+    setBusy(true); setErr('')
+    try { await acceptInvite(code); onJoined() } catch (x) { setErr(problem(x)); setBusy(false) }
+  }
+  return (
+    <Sheet title="Freund einladen" onClose={onClose}>
+      <p className="muted">Der Link gilt 7 Tage und für eine Person. Wer ihn öffnet, legt ein Konto an und ist direkt mit dir verbunden.</p>
+      {link ? (
+        <>
+          <Field label="Einladungslink"><input readOnly value={link} onFocus={(e) => e.currentTarget.select()} /></Field>
+          <div className="pair">
+            <button className={`btn ${touch() && 'share' in navigator ? '' : 'primary'}`} onClick={() => void copy()}>{copied ? 'Kopiert' : 'Kopieren'}</button>
+            {touch() && 'share' in navigator && <button className="btn primary" onClick={() => void navigator.share({ text: 'Vergleich dich mit mir in ASCEND:', url: link }).catch(() => {})}>Teilen</button>}
+          </div>
+        </>
+      ) : <button className="btn primary" disabled={busy} onClick={() => void make()}>Einladungslink erstellen</button>}
+      <form className="paste" onSubmit={join}>
+        <Field label="Selbst eingeladen? Link hier einfügen"><input autoComplete="off" autoCapitalize="none" value={text} onChange={(e) => setText(e.target.value)} /></Field>
+        {err && <p className="error" role="alert">{err}</p>}
+        <button className="btn" disabled={busy || !text.trim()}>Verbinden</button>
+      </form>
+    </Sheet>
+  )
+}
+
+function ShareSheet({ me, profile, onClose, onSaved }: { me: string; profile: Profile; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [share, setShare] = useState(profile.share)
+  const [name, setName] = useState(profile.name)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const same = name.trim() === profile.name && share.length === profile.share.length && share.every((s) => profile.share.includes(s))
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true); setErr('')
+    try { await saveProfile(me, { name: name.trim(), share }); await onSaved(); onClose() } catch (x) { setErr(problem(x)); setBusy(false) }
+  }
+  return (
+    <Sheet title="Was Freunde sehen" onClose={onClose}>
+      <form onSubmit={save}>
+        <ul className="sharing">
+          {SHARES.map((k) => (
+            <li key={k}><div><b>{NAMES[k]}</b><span>{WHAT[k]}</span></div><Tick on={share.includes(k)} label={`${NAMES[k]} teilen`} onClick={() => setShare(share.includes(k) ? share.filter((x) => x !== k) : [...share, k])} /></li>
+          ))}
+        </ul>
+        <p className="note">Finanzen, Texte, Stimmungen und die Titel deiner Ziele werden nie geteilt.</p>
+        <Field label="Dein Name"><input required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        {err && <p className="error" role="alert">{err}</p>}
+        <button className="btn primary" disabled={busy || same || !name.trim()}>{busy ? 'Einen Moment …' : 'Speichern'}</button>
+      </form>
+    </Sheet>
+  )
+}

@@ -43,6 +43,14 @@ Auf dem iPhone: Seite in Safari öffnen, **Teilen → Zum Home-Bildschirm**.
 
 Gesendet werden nur Monatssummen je Kategorie und Budgets.
 
+### 6. Community (optional)
+Reihenfolge einhalten, sonst kann sich kurz jeder ein Konto anlegen:
+1. Im **SQL Editor** den Inhalt von `supabase/community.sql` ausführen. Ab dann entsteht ein Konto nur noch mit gültiger Einladung.
+2. Unter **Authentication** neue Registrierungen erlauben und die E-Mail-Bestätigung abschalten.
+3. In der App unter **Community** einen Namen eintragen und Freunde einladen.
+
+Freunde sehen nur Summen je Woche und Monat, nie Einträge oder Finanzen. Wer die Datenbank betreibt, kann technisch alles lesen. Ohne eigenen E-Mail-Dienst können Freunde ein vergessenes Passwort nicht selbst zurücksetzen.
+
 ## Gut zu wissen
 - Einträge landen zuerst auf dem Gerät und werden dann abgeglichen, auch nach Offline-Zeiten. Ändern zwei Geräte dasselbe Feld, gewinnt die zuletzt übertragene Fassung.
 - **Einstellungen → Daten als Datei sichern** legt ein Backup an.
