@@ -275,7 +275,7 @@ describe('Lebensbereiche und Worte', () => {
 
 describe('Modelle fürs Vision Board', () => {
   it('erkennt das Modell am Titel', () => {
-    for (const [title, id] of [['70 kg wiegen', 'waage'], ['3x Gym pro Woche', 'hantel'], ['Erster Payout', 'dollar'], ['Pause vom Studium', 'auszeit'], ['PnL steigern', 'pnl'], ['5 Bücher lesen', 'buecher'], ['Neue Uhr', 'santos'], ['Mehr investieren', 'baum'], ['Etwas Neues lernen', 'wuerfel'], ['Ein KI Projekt', 'claude'], ['Follower gewinnen', 'tiktok'], ['Eigene Wohnung', 'zimmer'], ['Urlaub am Meer', 'urlaub'], ['Auszeit statt Urlaub', 'auszeit']]) expect(guess(title)).toBe(id)
+    for (const [title, id] of [['70 kg wiegen', 'waage'], ['3x Gym pro Woche', 'hantel'], ['Erster Payout', 'dollar'], ['Pause vom Studium', 'auszeit'], ['PnL steigern', 'pnl'], ['5 Bücher lesen', 'buecher'], ['Neue Uhr', 'santos'], ['Mehr investieren', 'baum'], ['Etwas Neues lernen', 'wuerfel'], ['Ein KI Projekt', 'claude'], ['Follower gewinnen', 'tiktok'], ['Eigene Wohnung', 'zimmer'], ['Urlaub am Meer', 'urlaub'], ['Auszeit statt Urlaub', 'auszeit'], ['Find my purpose', 'gehirn'], ['Meine Bestimmung finden', 'gehirn']]) expect(guess(title)).toBe(id)
     for (const title of ['Main Projekt', 'Marathon laufen', 'Neue Kopfhörer', 'Bessere Preise']) expect(guess(title)).toBeUndefined()
   })
   it('hat für jedes Modell ein Bild, und die eigene Wahl geht vor', () => {

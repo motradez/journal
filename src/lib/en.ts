@@ -64,7 +64,7 @@ const en: Record<string, string> = {
   'Ziel erreicht. Du stehst ganz oben.': 'Goal achieved. You made it to the top.', 'Noch keine Etappen. Welcher erste Schritt bringt dich näher?': 'No milestones yet. Which first step brings you closer?',
   'Alle Etappen geschafft. Hast du dein Ziel erreicht?': 'All milestones done. Have you achieved your goal?', 'Nächste Etappe · ': 'Next milestone · ', 'Etappe': 'Milestone', 'Erste Etappe': 'First milestone',
   'Doch noch nicht erreicht': 'Not achieved after all', 'Ziel erreicht': 'Goal achieved',
-  'Uhr': 'Watch', 'Waage': 'Scale', 'Hantel': 'Dumbbell', 'Geldbündel': 'Stack of cash', 'Kerzenchart': 'Candlestick chart', 'Trading-Platz mit Doktorhut': 'Trading desk with graduation cap', 'Urlaubskoffer': 'Holiday suitcase', 'Geldbaum': 'Money tree', 'Bücherstapel': 'Stack of books', 'Zimmer mit Schreibtisch': 'Room with desk', 'Zauberwürfel': 'Puzzle cube',
+  'Uhr': 'Watch', 'Waage': 'Scale', 'Hantel': 'Dumbbell', 'Geldbündel': 'Stack of cash', 'Kerzenchart': 'Candlestick chart', 'Trading-Platz mit Doktorhut': 'Trading desk with graduation cap', 'Urlaubskoffer': 'Holiday suitcase', 'Geldbaum': 'Money tree', 'Bücherstapel': 'Stack of books', 'Zimmer mit Schreibtisch': 'Room with desk', 'Zauberwürfel': 'Puzzle cube', 'Gehirn': 'Brain',
 
   // Journal
   'Notizen': 'Notes', 'Platz für alles andere': 'Space for everything else', 'Erfolge': 'Wins', 'Was hast du erreicht?': 'What did you achieve?', 'Rückschläge': 'Setbacks', 'Was lief nicht gut?': 'What didn’t go well?',

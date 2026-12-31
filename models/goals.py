@@ -1,4 +1,4 @@
-"""Die dreizehn Modelle für das Vision Board und der Etappenberg, freigestellt gerendert.
+"""Die vierzehn Modelle für das Vision Board und der Etappenberg, freigestellt gerendert.
 blender -b --factory-startup --python models/goals.py -- <ordner> <samples> <prozent> [name,name]
 Vorne ist -Y, oben ist Z. Jedes Modell wird automatisch auf dieselbe Größe gebracht."""
 import bpy, bmesh, json, math, os, random, re, sys
@@ -660,6 +660,74 @@ def urlaub():
     return dict(az=-17, el=17)
 
 
+def gehirn():
+    """Menschliches Gehirn. Die Windungen wachsen auf der Oberfläche wie ein Turing-Muster, Zentral- und Seitenfurche sind vorgegeben."""
+    import numpy as np
+    rng = np.random.default_rng(7); step = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
+    def blob(parts, voxel, soft, flat=None):
+        """Ellipsoide (Mitte, Radien, Neigung) zu einer glatten Haut verschmolzen. flat: ebene Innenseite bei x = flat."""
+        bm = bmesh.new()
+        for c, r, t in parts:
+            new = bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1)['verts']; M = Matrix.Translation(c) @ Matrix.Rotation(rad(t), 4, 'X') @ Matrix.Diagonal((*r, 1))
+            for q in new:
+                q.co = M @ q.co
+                if flat is not None: q.co.x = max(flat, q.co.x)
+        me = bpy.data.meshes.new('Roh'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('Roh', me); scene.collection.objects.link(o)
+        a = o.modifiers.new('Haut', 'REMESH'); a.mode = 'VOXEL'; a.voxel_size = voxel
+        a = o.modifiers.new('Weich', 'SMOOTH'); a.iterations = soft; a.factor = .5
+        e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); n = len(e.vertices)
+        V, N, E = np.empty(n * 3), np.empty(n * 3), np.empty(len(e.edges) * 2, int)
+        e.vertices.foreach_get('co', V); e.vertices.foreach_get('normal', N); e.edges.foreach_get('vertices', E); F = [tuple(p.vertices) for p in e.polygons]
+        bpy.data.objects.remove(o); return V.reshape(-1, 3), N.reshape(-1, 3), E.reshape(-1, 2), F
+    def skin(V, F, tone, m, sx=1):
+        me = bpy.data.meshes.new('Hirn'); me.from_pydata((V * (sx, 1, 1)).tolist(), [], [f[::sx] for f in F]); me.shade_smooth()
+        ca = me.color_attributes.new('Farbe', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[tone, np.ones(len(tone))].astype(np.float32).ravel())
+        o = put(bpy.data.objects.new('Hirn', me), m=m); s = o.modifiers.new('Fein', 'SUBSURF'); s.levels = 0; s.render_levels = 1
+    def flesh(name, rough=.36):
+        m = mat(name, (1, 1, 1), rough, coat=.22, bump=((26, 26, 26), .10, .01)); nt = m.node_tree; p = nt.nodes['Principled BSDF']; t = nt.nodes.new('ShaderNodeVertexColor'); t.layer_name = 'Farbe'
+        nt.links.new(t.outputs[0], p.inputs['Base Color']); p.inputs['Coat Roughness'].default_value = .22
+        p.inputs['Subsurface Weight'].default_value = .30; p.inputs['Subsurface Radius'].default_value = (1, .35, .25); p.inputs['Subsurface Scale'].default_value = .05
+        return m
+    mix = lambda a, b, t: np.array(a) * (1 - t[:, None]) + np.array(b) * t[:, None]
+    m = flesh('Hirnrinde'); hi, lo = (.80, .37, .32), (.20, .020, .032)
+    for sx in (1, -1):
+        V, N, E, F = blob([((.07, -.34, .09), (.55, .58, .45), 0), ((.08, .02, .19), (.59, .66, .45), 0), ((.08, .38, .15), (.56, .50, .43), 0), ((.08, .70, .01), (.43, .35, .32), 0), ((.43, .00, -.27), (.25, .56, .20), -12)], .0105, 22, .014)
+        n = len(V); i, j = np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]]; deg = np.bincount(i, minlength=n)
+        def blur(u, k):
+            for _ in range(k): u = .5 * u + .5 * np.bincount(i, u[j], n) / deg
+            return u
+        N = np.stack([blur(N[:, k], 40) for k in range(3)], 1); N /= np.linalg.norm(N, axis=1)[:, None]  # ruhige Richtung, sonst wirken die Windungen kantig
+        # Vorgegebene Furchen: Zentralfurche von der Scheitelkante schräg nach vorn unten, Seitenfurche über dem Schläfenlappen
+        groove, deep = np.zeros(n), np.zeros(n)
+        for line, w in (([(.02, .16, .66), (.22, .10, .64), (.42, .02, .50), (.56, -.06, .30), (.62, -.12, .10)], .022), ([(.34, -.52, -.16), (.50, -.38, -.10), (.60, -.16, -.03), (.63, .10, .05), (.60, .34, .15)], .030)):
+            for q in spline(line, 60)[0]:
+                d = np.linalg.norm(V - np.array(q), axis=1); near = d < .16; groove[near] = np.maximum(groove[near], np.exp(-(d[near] / w) ** 2 * .35))
+                if w > .025: deep[near] = np.maximum(deep[near], np.exp(-(d[near] / .05) ** 2))
+        u = blur(rng.normal(size=n), 9); u /= u.std()
+        for _ in range(70):
+            a = blur(u, 9); b = blur(a, 48); u = np.tanh(5 * (a - b) + .06) - 1.6 * groove; u = np.clip(u, -1, 1)
+        u = blur(u, 14); u = np.clip(u / np.sqrt(2 * blur(u * u, 60)) + .12, -1, 1); q_ = np.clip(np.arccos(np.clip(blur(u, 3), -1, 1)) / pi / .84, 0, 1); s = 1 - np.sqrt(1 - .99 * q_ ** 2.4)  # Querschnitt wie ein Rundbogen  # 0 auf der Windung, 1 in der Furche
+        f1, f2 = blur(rng.normal(size=n), 14), blur(rng.normal(size=n), 60); f1 = f1 / f1.std() - f2 / f2.std() * .6  # feine Dellen auf den Windungen
+        h = .032 - .160 * s - .05 * deep + .0036 * f1 * (1 - s); out = V + N * h[:, None]
+        out = np.stack([blur(out[:, k], 4) for k in range(3)], 1); out[:, 0] = np.maximum(out[:, 0], .004)
+        fine = blur(rng.normal(size=n), 60); fine /= fine.std()
+        tone = mix(hi, lo, np.clip(s ** .7 * 1.15 + .4 * deep, 0, 1)) * (1 + .05 * fine)[:, None]
+        skin(out, F, np.clip(tone, 0, 1), m, sx)
+        # Kleinhirn mit feinen Querblättern
+        V, N, E, F = blob([((.22, .60, -.41), (.34, .31, .23), 12), ((.06, .62, -.42), (.16, .27, .19), 12)], .0085, 10, .004)
+        wob = np.array([noise.noise(q * 3.2) for q in map(Vector, V)]); ph = (V[:, 2] + .41) * 1.0 + .30 * (V[:, 1] - .58) + .035 * wob + .10 * (V[:, 0] - .2) ** 2
+        s = (.5 + .5 * np.cos(ph / .034 * 2 * pi)) ** 2.2; skin(V + N * (.006 - .026 * s)[:, None], F, mix((.70, .30, .25), (.24, .035, .045), s * .9), m, sx)
+    # Hirnstamm mit Brücke
+    st = mat('Hirnstamm', (.72, .36, .29), .4, coat=.3, bump=((14, 14, 5), .15, .02)); line, _ = spline([(0, .16, -.16), (0, .20, -.38), (0, .25, -.57), (0, .29, -.74)], 40)
+    v, f, K = [], [], 48
+    for a, q in enumerate(line):
+        t = a / 39; r = .150 - .055 * t + .055 * math.exp(-((t - .34) / .15) ** 2) - (.05 * ((t - .93) / .07) ** 2 if t > .93 else 0)
+        v += [(q.x + r * 1.12 * math.cos(2 * pi * b / K), q.y + r * math.sin(2 * pi * b / K), q.z) for b in range(K)]
+    f = [(a * K + b, a * K + (b + 1) % K, (a + 1) * K + (b + 1) % K, (a + 1) * K + b) for a in range(39) for b in range(K)] + [tuple(range(39 * K, 40 * K))]
+    mesh(v, f, st, sharp=60)
+    return dict(az=34, el=15, ring=1.05, glow=.4, key=1.05, fill=.35, mid=True)
+
+
 def berg():
     """Berg für die Etappen eines Jahresziels. Der Weg wird als Punktfolge mitgegeben, die App legt darauf Etappen und Fortschritt."""
     import numpy as np
@@ -722,7 +790,7 @@ def berg():
     return dict(az=0, el=17, key=.8, res=(1360, 980), way=way[::24], glow=.5, ring=1.06)
 
 
-ALL = [berg, waage, hantel, dollar, auszeit, pnl, buecher, santos, baum, wuerfel, claude, tiktok, zimmer, urlaub]
+ALL = [berg, waage, hantel, dollar, auszeit, pnl, buecher, santos, baum, wuerfel, claude, tiktok, zimmer, urlaub, gehirn]
 
 
 # ---------- Studio ----------
@@ -756,7 +824,7 @@ def shoot(make):
     # auf Radius 1 um den Ursprung bringen, damit das Licht immer gleich sitzt
     P = verts(); lo, hi = (Vector([f(p[i] for p in P) for i in range(3)]) for f in (min, max)); mid = (lo + hi) / 2; k = 1 / max((p - mid).length for p in P)
     root.scale = (k,) * 3; root.location = -mid * k; P = [(p - mid) * k for p in P]
-    low, h = min(p.z for p in P), max(p.z for p in P) - min(p.z for p in P); F = [p for p in P if p.z < low + .25 * h]; off = Vector([(min(p[i] for p in F) + max(p[i] for p in F)) / 2 for i in (0, 1)] + [0])
+    low, h = min(p.z for p in P), max(p.z for p in P) - min(p.z for p in P); F = [p for p in P if p.z < low + .25 * h]; off = Vector([(min(p[i] for p in F) + max(p[i] for p in F)) / 2 for i in (0, 1)] + [0]) * (not v.get('mid'))  # mid: ganze Form über den Kreis, nicht nur den Fuß
     root.location = -mid * k - off; bpy.context.view_layer.update(); P = [p - off for p in P]
     r = scene.render; r.engine = 'CYCLES'; r.resolution_percentage = pct; r.resolution_x, r.resolution_y = v.get('res', (960, 768)); asp = r.resolution_y / r.resolution_x; r.film_transparent = True
     r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
@@ -778,7 +846,7 @@ def shoot(make):
     cam.data.shift_y = (min(Y) + .80) / 2 * asp  # Unterkante immer auf derselben Höhe
     light((-2.6, -3.2, 2.6), (2.2, 2.2), 95 * key); light((3.4, -2.2, 1.2), (.9, 3), 55 * key, (.95, .99, 1)); light((0, .6, 3.6), (3.6, 1.6), 70 * key)
     light((-3.2, 2.0, .9), (.8, 3.2), 95, (.86, 1, .95)); light((3.2, 2.2, .9), (.8, 3.2), 95, (.86, 1, .95))
-    light(*v.get('soft', ((-5.2, -7.2, -.2), (7, 6))), 300 * key * v.get('shine', 1), shine=True); light((-1.5, -7, 2.4), (4, 3), 330 * key, at=(0, 0, .1)).visible_glossy = False
+    light(*v.get('soft', ((-5.2, -7.2, -.2), (7, 6))), 300 * key * v.get('shine', 1), shine=True); light((-1.5, -7, 2.4), (4, 3), 330 * key * v.get('fill', 1), at=(0, 0, .1)).visible_glossy = False
     w = bpy.data.worlds.new('W'); scene.world = w; w.use_nodes = True; nt = w.node_tree; co = nt.nodes.new('ShaderNodeTexCoord'); se = nt.nodes.new('ShaderNodeSeparateXYZ'); ra = nt.nodes.new('ShaderNodeValToRGB')
     e = ra.color_ramp.elements; e[0].position = .0; env = v.get('env', (.05, .77, .55)); e[0].color = (*[env[0]] * 3, 1); e[1].position = .8; e[1].color = (*[env[1]] * 3, 1)
     nt.links.new(co.outputs['Generated'], se.inputs[0]); nt.links.new(se.outputs['Z'], ra.inputs[0]); nt.links.new(ra.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = env[2]

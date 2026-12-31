@@ -16,6 +16,7 @@ export const MODELS: [id: string, label: string, words: RegExp][] = [
   ['buecher', tr('Bücherstapel'), /buch|bücher|\blesen\b/i],
   ['zimmer', tr('Zimmer mit Schreibtisch'), /founder|zimmer|wohnung/i],
   ['wuerfel', tr('Zauberwürfel'), /skill|fähigkeit|\blernen\b/i],
+  ['gehirn', tr('Gehirn'), /purpose|bestimmung|berufung|lebenssinn|\bsinn\b/i],
 ]
 
 const files = import.meta.glob<string>('../assets/models/*.webp', { eager: true, query: '?url', import: 'default' })
