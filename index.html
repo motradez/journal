@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
     <script>
       // Vor dem ersten Bild, damit es abends nicht weiß aufblitzt. Rest in src/lib/theme.ts
@@ -11,6 +11,8 @@
         document.documentElement.dataset.theme = 'dark'
         document.querySelector('meta[name=theme-color]').content = '#111315'
       }
+      // Kein Zoomen mit zwei Fingern: iOS übergeht user-scalable, diese Geste gibt es nur in Safari
+      document.addEventListener('gesturestart', function (e) { e.preventDefault() }, { passive: false })
       // Gleich dunkel beginnen, der Vorspann folgt in src/lib/intro.ts
       try {
         if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.intro = ''
