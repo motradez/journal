@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { nutrients } from '../lib/calc'
+import { nutrients, portions, stepPortion } from '../lib/calc'
 import { uid, useList, useRec, useStore } from '../lib/data'
 import { addDays, fmtDay, relDay, today } from '../lib/dates'
 import { BASICS, matches, searchProducts } from '../lib/foods'
-import { num } from '../lib/num'
+import { num, round2 } from '../lib/num'
 import type { Food as F, FoodEntry, Item, Meal, Nutrition } from '../lib/types'
 import { Chevron, ScanIcon, Star } from '../ui/icons'
 import { AddIcon, Expand, Items, Li, Num, Slide } from '../ui/motion'
@@ -71,7 +71,7 @@ export function Food() {
                   <span className="meal-add">{mine.length > 0 && <span className="muted"><Num>{num(nutrients(mine.map((i) => i.data)).kcal)}</Num> kcal</span>}<button className="round accent" aria-label={tr('{0}: Lebensmittel hinzufügen', label)} onClick={() => setAdd(m)}><AddIcon count={mine.length} /></button></span>
                 </header>
                 <Expand open={wide === m && mine.length > 0}>
-                  <ul className="rows"><Items>{mine.map((i) => <Li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{num(i.data.grams)} g{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{num(nutrients([i.data]).kcal)} kcal</span></button></Li>)}</Items></ul>
+                  <ul className="rows"><Items>{mine.map((i) => <Li key={i.id}><button onClick={() => setEdit(i)}><span><b>{i.data.name}</b><span>{howMuch(i.data)}{i.data.brand ? ` · ${i.data.brand}` : ''}</span></span><span>{num(nutrients([i.data]).kcal)} kcal</span></button></Li>)}</Items></ul>
                 </Expand>
               </Card>
             )
@@ -79,10 +79,10 @@ export function Food() {
         </Slide>
       </div>
       <AnimatePresence>
-      {add && <AddSheet key="add" title={MEALS.find(([m]) => m === add)![1]} onClose={() => setAdd(null)} onAdd={(f, grams) => { store.set(`food/${date}/${uid()}`, { ...f, grams, meal: add, at: Date.now() } satisfies FoodEntry); setWide(add) }} />}
+      {add && <AddSheet key="add" title={MEALS.find(([m]) => m === add)![1]} onClose={() => setAdd(null)} onAdd={(f, grams, portion) => { store.set(`food/${date}/${uid()}`, { ...f, grams, portion, meal: add, at: Date.now() } satisfies FoodEntry); setWide(add) }} />}
       {edit && (
         <Sheet key="edit" title={edit.data.name} onClose={() => setEdit(null)}>
-          <Amount food={edit.data} grams={edit.data.grams} action={tr('Speichern')} onDone={(grams) => { store.set(edit.id, { ...edit.data, grams }); setEdit(null) }} />
+          <Amount food={edit.data} grams={edit.data.grams} action={tr('Speichern')} onDone={(grams, portion) => { store.set(edit.id, { ...edit.data, grams, portion }); setEdit(null) }} />
           <DeleteButton onDelete={() => { remove(edit.id, tr('{0} entfernt', edit.data.name)); setEdit(null) }}>{tr('Entfernen')}</DeleteButton>
         </Sheet>
       )}
@@ -98,30 +98,41 @@ export function Food() {
   )
 }
 
-function Amount({ food, grams, action, onDone }: { food: F; grams: number; action: string; onDone: (g: number) => void }) {
-  const [g, setG] = useState<number | null>(grams)
-  const n = nutrients([{ ...food, grams: g ?? 0 }])
-  const ok = g !== null && g > 0
+/** Größe einer Portion mal Anzahl. Die Gesamtmenge rechnet die App. */
+function Amount({ food, grams, action, onDone }: { food: F; grams: number; action: string; onDone: (grams: number, portion: number) => void }) {
+  const [start] = useState(() => portions(grams, food.portion))
+  const [size, setSize] = useState<number | null>(start.size)
+  const [count, setCount] = useState(start.count)
+  const sum = round2((size ?? 0) * count)
+  const n = nutrients([{ ...food, grams: sum }])
+  const ok = size !== null && size > 0
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (ok) onDone(g) }}>
-      <Field label={tr('Menge')}><NumInput data-autofocus value={g} suffix="g" onChange={setG} /></Field>
-      <div className="chips">{[...new Set([food.portion ?? 100, 50, 100, 200])].map((x) => <button type="button" key={x} className="chip" aria-pressed={g === x} onClick={() => setG(x)}>{x === food.portion ? tr('1 Portion ({0} g)', x) : `${x} g`}</button>)}</div>
+    <form onSubmit={(e) => { e.preventDefault(); if (ok) onDone(sum, size) }}>
+      <Field label={tr('Größe einer Portion')}><NumInput data-autofocus value={size} suffix="g" onChange={setSize} /></Field>
+      <div className="chips">{[...new Set([food.portion ?? 100, 50, 100, 200])].map((x) => <button type="button" key={x} className="chip" aria-pressed={size === x} onClick={() => setSize(x)}>{x === food.portion ? tr('1 Portion ({0} g)', num(x)) : `${x} g`}</button>)}</div>
+      <div className="intake portions"><div><b>{tr('Anzahl')}</b><span>{tr('Zusammen {0} g', num(sum))}</span></div><Count label={tr('Portion')} value={count} min={0.5} onMinus={() => setCount((c) => stepPortion(c, -1))} onPlus={() => setCount((c) => stepPortion(c, 1))} /></div>
       <div className="facts"><div><b>{num(n.kcal)}</b><span>kcal</span></div><div><b>{num(n.protein)} g</b><span>Protein</span></div><div><b>{num(n.carbs)} g</b><span>{tr('Kohlenhydrate')}</span></div></div>
       <button className="btn primary" disabled={!ok}>{action}</button>
     </form>
   )
 }
 
+/** „150 g“ oder „3 × 50 g“ */
+const howMuch = (e: FoodEntry) => {
+  const { size, count } = portions(e.grams, e.portion)
+  return `${count === 1 ? '' : `${num(count)} × `}${num(size)} g`
+}
+
 const same = (a: F, b: F) => a.name === b.name && a.brand === b.brand && a.kcal === b.kcal
 const bare = ({ name, brand, kcal, protein, carbs, portion, code }: F): F => ({ name, brand, kcal, protein, carbs, portion, ...(code && { code }) })
 
-function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, grams: number) => void; onClose: () => void }) {
+function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, grams: number, portion: number) => void; onClose: () => void }) {
   const store = useStore()
   const favs = useList<F>('fav/')
   const eaten = useList<FoodEntry>('food/')
   const [q, setQ] = useState('')
   const [web, setWeb] = useState<{ q: string; hits: F[]; state: 'ok' | 'busy' | 'error' }>({ q: '', hits: [], state: 'ok' })
-  const [pick, setPick] = useState<F | null>(null)
+  const [pick, setPick] = useState<F & { grams?: number } | null>(null) // grams: zuletzt gegessene Menge
   const [own, setOwn] = useState<{ name: string; code?: string } | null>(null)
   const [scan, setScan] = useState(false)
   const term = q.trim()
@@ -140,8 +151,8 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
   }, [term])
 
   const recent = useMemo(() => {
-    const out: F[] = []
-    for (const e of [...eaten].sort((a, b) => b.data.at - a.data.at)) if (out.length < 8 && !out.some((f) => same(f, e.data))) out.push({ ...bare(e.data), portion: e.data.grams })
+    const out: (F & { grams: number })[] = []
+    for (const e of [...eaten].sort((a, b) => b.data.at - a.data.at)) if (out.length < 8 && !out.some((f) => same(f, e.data))) out.push({ ...bare(e.data), grams: e.data.grams })
     return out
   }, [eaten])
   const star = (f: F) => {
@@ -157,7 +168,7 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
   )
   if (pick) return (
     <Sheet key="amount" title={pick.name} onClose={onClose}>
-      <Amount food={pick} grams={pick.portion ?? 100} action={tr('Hinzufügen')} onDone={(g) => { onAdd(bare(pick), g); onClose() }} />
+      <Amount food={pick} grams={pick.grams ?? pick.portion ?? 100} action={tr('Hinzufügen')} onDone={(g, portion) => { onAdd(bare(pick), g, portion); onClose() }} />
       <button className="btn" onClick={() => setPick(null)}>{tr('Zurück zur Suche')}</button>
     </Sheet>
   )
@@ -168,7 +179,7 @@ function AddSheet({ title, onAdd, onClose }: { title: string; onAdd: (f: F, gram
         known={(code) => {
           const last = [...eaten].sort((a, b) => b.data.at - a.data.at).find((e) => e.data.code === code)?.data
           const mine = favs.find((v) => v.data.code === code)?.data ?? last
-          return mine && { ...bare(mine), portion: last?.grams ?? mine.portion }
+          return mine && { ...bare(mine), portion: last?.portion ?? mine.portion, ...(last && { grams: last.grams }) }
         }}
         onFood={(food) => { setScan(false); setPick(food) }}
         onUnknown={(code, name) => { setScan(false); setOwn({ code, name }) }}

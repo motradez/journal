@@ -6,7 +6,7 @@ import { guess, MODELS, modelOf } from './models'
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInMonth, monthsOfWeek, weekOf, weekStart } from './dates'
 import { parseNum, signed, signedShort } from './num'
-import { byCategory, childProgress, cumulative, doneCount, monthTx, nutrients, streak, ticks, total } from './calc'
+import { byCategory, childProgress, cumulative, doneCount, monthTx, nutrients, portions, stepPortion, streak, ticks, total } from './calc'
 import { Store, type Row } from './store'
 import { Sync, type Remote } from './sync'
 import way from '../assets/berg.json'
@@ -92,6 +92,14 @@ describe('Berechnungen', () => {
   it('Zielfortschritt zählt direkte Unterziele', () => {
     const g = (id: string, parent: string | null, done: boolean): Item<Goal> => ({ id, data: { level: 'month', period: '2027-01', title: '', done, parent, at: 0 } })
     expect(childProgress('y', [g('a', 'y', true), g('b', 'y', false), g('c', null, true)])).toEqual({ done: 1, total: 2 })
+  })
+  it('zerlegt eine Menge in Portionen', () => {
+    expect(portions(150, 50)).toEqual({ size: 50, count: 3 })
+    expect(portions(25, 50)).toEqual({ size: 50, count: 0.5 })
+    expect(portions(99.9, 33.3)).toEqual({ size: 33.3, count: 3 })
+    for (const size of [undefined, 0, 70, 1000]) expect(portions(150, size)).toEqual({ size: 150, count: 1 })
+    expect([0.5, 1, 2].map((c) => stepPortion(c, 1))).toEqual([1, 2, 3])
+    expect([3, 1, 0.5].map((c) => stepPortion(c, -1))).toEqual([2, 0.5, 0.5])
   })
   it('Nährwerte je Menge', () =>
     expect(nutrients([{ grams: 150, kcal: 64, protein: 11, carbs: 4 }])).toEqual({ kcal: 96, protein: 17, carbs: 6 }))

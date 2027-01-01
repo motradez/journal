@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
 import { animate, useMotionValue, useMotionValueEvent, usePresence } from 'motion/react'
-import { parseNum, toInput } from '../lib/num'
+import { num, parseNum, toInput } from '../lib/num'
 import { Check, Close, Left, Minus, Plus, Right } from './icons'
 import { Num } from './motion'
 import { tr } from '../lib/lang'
@@ -244,11 +244,11 @@ export function Ring({ value, max, children, label }: { value: number; max: numb
 }
 
 /** Steht bei 0 nur als Plus da und klappt mit dem ersten Tipp zu − Zahl + auf. */
-export const Count = ({ value, onMinus, onPlus, label }: { value: number; onMinus: () => void; onPlus: () => void; label: string }) => (
+export const Count = ({ value, min = 0, onMinus, onPlus, label }: { value: number; min?: number; onMinus: () => void; onPlus: () => void; label: string }) => (
   <div className={`count ${value > 0 ? 'open' : ''}`}>
     <span className="count-more" inert={value <= 0}>
-      <button type="button" className="round" aria-label={tr('{0} weniger', label)} onClick={onMinus}><Minus /></button>
-      <b><Num pop>{String(value)}</Num></b>
+      <button type="button" className="round" aria-label={tr('{0} weniger', label)} disabled={value <= min} onClick={onMinus}><Minus /></button>
+      <b><Num pop>{num(value)}</Num></b>
     </span>
     <button type="button" className="round" aria-label={tr('{0} mehr', label)} onClick={onPlus}><Plus /></button>
   </div>

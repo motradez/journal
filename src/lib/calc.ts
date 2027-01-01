@@ -71,6 +71,14 @@ export function nutrients(entries: Pick<FoodEntry, 'grams' | 'kcal' | 'protein' 
   return { kcal: Math.round(s.kcal), protein: Math.round(s.protein), carbs: Math.round(s.carbs) }
 }
 
+/** Zerlegt eine Menge in Anzahl × Portion. Geht es nicht glatt auf, ist die ganze Menge eine Portion. */
+export function portions(grams: number, size?: number) {
+  const count = size ? Math.round((grams / size) * 2) / 2 : 0
+  return size && count > 0 && Math.abs(count * size - grams) < 0.05 ? { size, count } : { size: grams, count: 1 }
+}
+/** Ganze Schritte, unter 1 gibt es noch die halbe Portion. */
+export const stepPortion = (count: number, by: 1 | -1) => by > 0 ? (count < 1 ? 1 : count + 1) : Math.max(0.5, count - 1)
+
 /** Runde Achsenwerte, die min, max und 0 einschließen. */
 export function ticks(min: number, max: number, count = 4) {
   const lo = Math.min(0, min)

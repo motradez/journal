@@ -537,6 +537,9 @@ button.fold { display: flex; justify-content: space-between; align-items: center
 .bar + .intake { margin-top: 1.25rem }
 .intake b { font-size: 1.1875rem; font-weight: 600 }
 .intake span { display: block; font-size: .875rem; color: var(--ink-2) }
+.portions { margin: .125rem 0 }
+.portions span { font-variant-numeric: tabular-nums }
+.portions .count :is(.count-more, .roll) { color: var(--ink) }
 .count { display: flex; align-items: center; justify-content: flex-end; border-radius: 1.25rem; background: var(--fill) }
 .count .count-more { display: flex; align-items: center; max-width: 0; opacity: 0; overflow: hidden; transition: max-width .45s var(--spring), opacity .2s }
 .count.open .count-more { max-width: 6rem; opacity: 1 }
